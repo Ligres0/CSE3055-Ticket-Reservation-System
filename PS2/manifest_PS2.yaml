@@ -1,0 +1,74 @@
+# CSE3055 Term Project - Step #2 manifest. Fill in every field; keep the keys and the structure unchanged.
+# Names must be written exactly as they appear in PS2_eer.mmd / PS2_report.pdf.
+step: PS2
+group_no: "G32"                 # your group number as announced on Google Classroom
+grrep_student_id: "150123003"
+project_title: "Concert & Theater Ticket Reservation and Management System"
+members:                        # first entry = GrRep
+  - {student_id: "150123003", name: "Batuhan Barutçu", email: "batuhanbarutcu40@gmail.com"}
+  - {student_id: "150124851", name: "Ahmet Büyükşişli", email: "ahmetbuyukssli@gmail.com"}
+  - {student_id: "150123071", name: "Deniz Uzuner", email: "duzuner@marun.edu.tr"}
+customer: ""                    # company / institution (optional, strongly recommended) - none: hypothetical platform
+
+entities:                       # E1: >= 15 (strong, weak, associative and subtype entity types)
+  - {name: "USER", kind: strong}
+  - {name: "CUSTOMER", kind: subtype}
+  - {name: "ORGANIZER", kind: subtype}
+  - {name: "ADMIN", kind: subtype}
+  - {name: "VENUE_MANAGER", kind: subtype}
+  - {name: "VENUE", kind: strong}
+  - {name: "HALL", kind: strong}
+  - {name: "SEAT", kind: weak}
+  - {name: "SEAT_CATEGORY", kind: strong}
+  - {name: "EVENT", kind: strong}
+  - {name: "EVENT_SESSION", kind: strong}
+  - {name: "RESERVATION", kind: strong}
+  - {name: "TICKET", kind: strong}
+  - {name: "PAYMENT", kind: strong}
+  - {name: "REFUND", kind: strong}
+  - {name: "PRICING_RULE", kind: strong}
+  - {name: "COMMISSION", kind: strong}
+  - {name: "TICKET_PACKAGE", kind: strong}
+  - {name: "PACKAGE_EVENT", kind: associative}
+  - {name: "SESSION_SEAT", kind: associative}
+eer_elements:
+  E2_weak_entity: {entity: "SEAT", owner: "HALL", identifying_relationship: "Contains (identifying)", partial_identifier: "SeatNo"}
+  E3_supertype_subtype: {supertype: "USER", subtypes: ["CUSTOMER", "ORGANIZER", "ADMIN", "VENUE_MANAGER"], disjointness: d, completeness: total}   # d|o, total|partial
+  E4_unary: {relationship: "Refers", entity: "CUSTOMER", roles: ["Referrer", "Referred Customer"]}
+  E5_associative_with_own_identifier: {entity: "PACKAGE_EVENT", identifier: "PackageEventID"}
+  E6_mn_with_attributes_or_ternary: {relationship_or_entity: "Offers", entities: ["EVENT_SESSION", "SEAT_CATEGORY"], attributes: ["CategorySalesLimit"]}
+  E7_two_relationships_same_pair: {entities: ["ADMIN", "REFUND"], relationships: ["Reviews", "Approves"]}
+  E8_one_to_one: {relationship: "HasPayment", entities: ["RESERVATION", "PAYMENT"]}
+  E9_attributes: {multivalued: "USER.PhoneNumber", composite: "USER.FullName", derived: "RESERVATION.TotalAmount"}
+
+roles: ["Customer", "Organizer", "Venue Manager", "Administrator"]                          # >= 4
+business_processes: ["User Registration", "Event and Session Creation", "Ticket Reservation", "Payment and Ticket Issuance", "Dynamic Pricing", "Ticket Cancellation and Refund", "Ticket Package Purchase", "Commission Calculation", "Venue and Seat Management", "Reservation Expiration"]     # >= 6 names, as in report section 5
+business_rules_count: 33                         # >= 20, numbered BR-01 ...
+constraints_not_captured: ["BR-11", "BR-12", "BR-13", "BR-14", "BR-15", "BR-16", "BR-17", "BR-18", "BR-19", "BR-20", "BR-21", "BR-22", "BR-23", "BR-24", "BR-25", "BR-26", "BR-27", "BR-28", "BR-29", "BR-30", "BR-31", "BR-32", "BR-33"]   # >= 6 rule numbers
+
+# ---------------------------------------------------------------------------------------------------------------
+# AI use declaration (replaces we_swear.txt). Declare EVERY use of a generative AI tool (ChatGPT, Claude, Gemini,
+# Copilot, ...). Declared use is not penalized; undeclared use is treated as cheating.
+ai_used: true                  # false if no AI tool was used (then leave ai_use empty: [])
+ai_use:
+  - tool: "Claude"
+    where: "PS2_report.pdf (all sections, review only); PS2_eer.mmd (review only); manifest_PS2.yaml"
+    purpose: "review of the report and EER diagram against the PS2 requirements, a prioritized list of missing items and a to-do list for the group; filling the manifest fields from the report"
+    member: "150124851"        # student ID of the member who used it
+    how_checked: "The group read the missing-items list and checked each item against the PS2 requirements document; some suggestions were rejected by the group. All accepted changes to the report and the diagram were made by the members themselves. The manifest fields were compared with PS2_eer.mmd and the report."
+  - tool: "ChatGPT"
+    where: "PS2_report.pdf"
+    purpose: "Assistance with drafting requirements analysis, user roles, entity definitions, attribute descriptions, relationships, business processes and other requirements."
+    member: "150123071"
+    how_checked: "Reviewed and revised the content according to the project scope and assignment requirements."
+  - tool: "ChatGPT"
+    where: "PS2_eer.mmd and PS2_report.pdf"
+    purpose: "Assistance with EER diagram design, Mermaid code generation, cardinalities, relationship definitions and required EER elements."
+    member: "150123071"
+    how_checked: "Rendered the Mermaid code in Mermaid Live Editor, reviewed the diagram and compared it with the report."
+statement: >-
+  We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
+  work, and that every member of the group understands and can explain and modify every part of this submission
+  without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
+  as cheating.
+statement_accepted_by: ["150123003", "150124851", "150123071"]   # student IDs of all three members
