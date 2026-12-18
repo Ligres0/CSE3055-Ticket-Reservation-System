@@ -1,0 +1,214 @@
+
+erDiagram
+    %% notation: hoffer
+
+    USER["USER"] {
+        id UserID PK
+        composite FullName "(FirstName, LastName)"
+        simple Email
+        simple PasswordHash
+        multivalued PhoneNumber "{PhoneNumber}"
+        simple RegistrationDate
+        simple AccountStatus
+    }
+    CUSTOMER["CUSTOMER"] {
+        simple DateOfBirth
+        composite BillingAddress "(Street, District, City, PostalCode)"
+        simple PreferredEventType
+        derived TotalTicketsPurchased "[TotalTicketsPurchased]"
+    }
+
+    ORGANIZER["ORGANIZER"] {
+        simple OrganizationName
+        simple TaxNumber
+        composite BusinessAddress "(Street, District, City, PostalCode)"
+        simple VerificationStatus
+        derived TotalEvents "[TotalEvents]"
+    }
+
+    ADMIN["ADMIN"] {
+        simple EmployeeNumber
+        simple AccessLevel
+        simple HireDate
+    }
+
+    VENUE_MANAGER["VENUE_MANAGER"] {
+        simple EmployeeNumber
+        simple HireDate
+        simple EmploymentStatus
+        derived TotalManagedVenues "[TotalManagedVenues]"
+    }
+
+    VENUE["VENUE"] {
+        id VenueID PK
+        simple VenueName
+        composite Address "(Street, District, City, PostalCode)"
+        simple ContactPhone
+        simple VenueStatus
+        derived TotalHalls "[TotalHalls]"
+        derived TotalCapacity "[TotalCapacity]"
+    }
+
+    HALL["HALL"] {
+        id HallID PK
+        simple HallName
+        simple HallType
+        derived Capacity "[Capacity]"
+        simple FloorNumber
+        simple HallStatus
+    }
+
+    SEAT["SEAT (weak)"] {
+        partial_id SeatNo "partial identifier"
+        simple RowNo
+        simple SeatStatus
+        simple IsAccessible
+    }
+
+    SEAT_CATEGORY["SEAT_CATEGORY"] {
+        id CategoryID PK
+        simple CategoryName
+        simple CategoryDescription
+        simple PriceMultiplier
+    }
+
+    EVENT["EVENT"] {
+        id EventID PK
+        simple EventName
+        simple EventType
+        simple EventDescription
+        simple Duration
+        simple BasePrice
+        simple EventStatus
+        derived TotalSessions "[TotalSessions]"
+    }
+
+    EVENT_SESSION["EVENT_SESSION"] {
+        id SessionID PK
+        simple StartDateTime
+        simple EndDateTime
+        simple SalesStartDateTime
+        simple SalesEndDateTime
+        simple SessionStatus
+        derived OccupancyRate "[OccupancyRate]"
+    }
+
+    RESERVATION["RESERVATION"] {
+        id ReservationID PK
+        simple ReservationDateTime
+        simple ExpirationDateTime
+        simple ReservationStatus
+        derived TotalAmount "[TotalAmount]"
+    }
+
+    TICKET["TICKET"] {
+        id TicketID PK
+        simple TicketCode
+        simple IssueDateTime
+        simple TicketPrice
+        simple TicketStatus
+    }
+
+    PAYMENT["PAYMENT"] {
+        id PaymentID PK
+        simple PaymentDateTime
+        simple PaymentAmount
+        simple PaymentMethod
+        simple TransactionReference
+        simple PaymentStatus
+    }
+
+    REFUND["REFUND"] {
+        id RefundID PK
+        simple RequestDateTime
+        simple RefundDateTime
+        simple RefundAmount
+        simple RefundReason
+        simple RefundStatus
+    }
+
+    PRICING_RULE["PRICING_RULE"] {
+        id RuleID PK
+        simple RuleName
+        simple RuleType
+        simple ThresholdValue
+        simple PriceMultiplier
+        simple StartDateTime
+        simple EndDateTime
+        simple Priority
+        simple RuleStatus
+    }
+
+    COMMISSION["COMMISSION"] {
+        id CommissionID PK
+        simple CommissionRate
+        derived CommissionAmount "[CommissionAmount]"
+        simple CommissionDateTime
+        simple CommissionStatus
+    }
+
+    TICKET_PACKAGE["TICKET_PACKAGE"] {
+        id PackageID PK
+        simple PackageName
+        simple PackageDescription
+        simple DiscountRate
+        simple SalesStartDateTime
+        simple SalesEndDateTime
+        simple PackageStatus
+        derived TotalSessions "[TotalSessions]"
+    }
+
+    PACKAGE_EVENT["PACKAGE_EVENT (associative)"] {
+        id PackageEventID PK
+        simple AddedDateTime
+        simple DisplayOrder
+    }
+
+    SESSION_SEAT["SESSION_SEAT (associative)"] {
+        id SessionSeatID PK
+        simple AvailabilityStatus
+        derived CurrentPrice "[CurrentPrice]"
+        simple LastUpdatedDateTime
+    }
+    USER ||--o| CUSTOMER : "ISA: d, total"
+    USER ||--o| ORGANIZER : "ISA: d, total"
+    USER ||--o| ADMIN : "ISA: d, total"
+    USER ||--o| VENUE_MANAGER : "ISA: d, total"
+
+    CUSTOMER ||--o{ RESERVATION : "Makes"
+    ORGANIZER ||--o{ EVENT : "Organizes"
+    VENUE_MANAGER ||--o{ VENUE : "Manages"
+    VENUE ||--|{ HALL : "Contains"
+    HALL ||--|{ SEAT : "Contains (identifying)"
+    SEAT_CATEGORY ||--o{ SEAT : "Classifies"
+
+    EVENT ||--o{ EVENT_SESSION : "Has"
+    HALL ||--o{ EVENT_SESSION : "Hosts"
+    RESERVATION ||--|{ TICKET : "Includes"
+    RESERVATION ||--o| PAYMENT : "HasPayment"
+
+    PAYMENT ||--o{ REFUND : "Generates"
+    TICKET ||--o{ REFUND : "HasRefund"
+    EVENT_SESSION ||--o{ PRICING_RULE : "Applies"
+
+    TICKET ||--o| COMMISSION : "Generates"
+    ORGANIZER ||--o{ COMMISSION : "Incurs"
+
+    ORGANIZER ||--o{ TICKET_PACKAGE : "Creates"
+    TICKET_PACKAGE ||--o{ PACKAGE_EVENT : "Contains"
+    EVENT_SESSION ||--o{ PACKAGE_EVENT : "IncludedIn"
+
+    EVENT_SESSION ||--o{ SESSION_SEAT : "Has"
+    SEAT ||--o{ SESSION_SEAT : "AssignedTo"
+    SESSION_SEAT ||--o{ TICKET : "CorrespondsTo"
+    TICKET_PACKAGE |o--o{ TICKET : "PurchasedAs"
+
+    CUSTOMER |o--o{ CUSTOMER : "Refers (Referrer / Referred Customer)"
+    CUSTOMER ||--o{ REFUND : "Requests"
+
+    ADMIN |o--o{ REFUND : "Reviews"
+    ADMIN |o--o{ REFUND : "Approves"
+
+    EVENT_SESSION }o--o{ SEAT_CATEGORY : "Offers (CategorySalesLimit)"
+    ADMIN |o--o{ ORGANIZER : "Verifies"
+    ADMIN |o--o{ COMMISSION : "Settles"
