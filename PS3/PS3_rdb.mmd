@@ -105,11 +105,17 @@ erDiagram
         nvarchar(32) SeatLabel "Computed PERSISTED from HallID and SeatNo"
     }
 
+    EVENT_GENRE {
+        int GenreID PK "NN; IDENTITY"
+        nvarchar(80) GenreName "NN; composite UK (EventType, GenreName)"
+        nvarchar(10) EventType "NN; CHECK Concert/Theater; composite UK"
+    }
+
     EVENT {
         int EventID PK "NN; IDENTITY"
         int OrganizerID FK "NN; ORGANIZER.UserID"
+        int GenreID FK "NN; EVENT_GENRE.GenreID"
         nvarchar(150) EventName "NN"
-        nvarchar(10) EventType "NN; CHECK Concert/Theater"
         nvarchar(1000) EventDescription "NN"
         int Duration "NN; positive minutes"
         decimal BasePrice "DECIMAL(12,2); NN; nonnegative TRY"
@@ -244,6 +250,7 @@ erDiagram
     CUSTOMER |o..o{ CUSTOMER : "Refers"
     CUSTOMER ||..o{ RESERVATION : "Makes"
     ORGANIZER ||..o{ EVENT : "Organizes"
+    EVENT_GENRE ||..o{ EVENT : "Classifies"
     VENUE_MANAGER ||..o{ VENUE : "Manages"
     VENUE ||..|{ HALL : "Contains"
     HALL ||--|{ SEAT : "Identifies"
@@ -299,6 +306,8 @@ erDiagram
     %%   CategoryDisplayName (computed as CategoryTier + ': ' + CategoryName).
     %% SEAT: (HallID, SeatNo); SeatID;
     %%   SeatLabel (computed as 'H' + HallID + '-S' + SeatNo).
+    %% EVENT_GENRE: GenreID; (EventType, GenreName).
+    %% Genre names can be reused across different event types, not within one type.
     %% EVENT: EventID.
     %% EVENT_SESSION: SessionID.
     %% SESSION_CATEGORY: (SessionID, CategoryID).
@@ -312,6 +321,11 @@ erDiagram
     %% PRICING_RULE: RuleID.
     %% COMMISSION: CommissionID; TicketID.
     %% AuditLog: AuditID.
+    %% EVENT stores only GenreID; retrieve EventType by joining EVENT_GENRE.
+    %% GenreID -> EventType holds in EVENT_GENRE, not a duplicated EVENT column.
+    %% The event-type domain remains Concert/Theater; PreferredEventType on CUSTOMER
+    %% remains independent (Concert/Theater/Both). Seed at least 15 distinct genre
+    %% records (16 planned); no separate two-row EVENT_TYPE lookup is needed.
     %% Derived attributes not stored: FullName display; TotalTicketsPurchased;
     %% TotalEvents; TotalManagedVenues; TotalHalls; TotalCapacity; Capacity;
     %% EVENT.TotalSessions; OccupancyRate; CurrentPrice; CommissionAmount;

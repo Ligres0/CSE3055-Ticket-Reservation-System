@@ -72,10 +72,15 @@ erDiagram
         simple PriceMultiplier
     }
 
+    EVENT_GENRE["EVENT_GENRE"] {
+        id GenreID PK
+        simple GenreName
+        simple EventType
+    }
+
     EVENT["EVENT"] {
         id EventID PK
         simple EventName
-        simple EventType
         simple EventDescription
         simple Duration
         simple BasePrice
@@ -177,6 +182,8 @@ erDiagram
 
     CUSTOMER ||--o{ RESERVATION : "Makes"
     ORGANIZER ||--o{ EVENT : "Organizes"
+    EVENT_GENRE ||--o{ EVENT : "Classifies"
+    %% Each event has one genre; its Concert/Theater type is determined by that genre.
     VENUE_MANAGER ||--o{ VENUE : "Manages"
     VENUE ||--|{ HALL : "Contains"
     HALL ||--|{ SEAT : "Contains (identifying)"
