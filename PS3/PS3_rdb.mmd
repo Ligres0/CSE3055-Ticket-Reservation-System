@@ -1,0 +1,322 @@
+erDiagram
+    %% PS3 relational schema - logical design for SQL Server.
+    %% NN = NOT NULL; NULL = nullable. PK, FK, UK use standard Mermaid notation.
+    %% Composite PKs/alternate keys are listed as groups; UK on a single column
+    %% means a single-column unique key. Decimal precision/scale is in comments
+    %% to keep the Mermaid type syntax portable.
+    %% SQL-only surrogate keys, stored derived values and generated labels appear here,
+    %% not in the conceptual EER. Other derived attributes are implemented by views/functions.
+    %% Separate supertype + subtype tables; UserRole is a discriminator.
+    %% Total/disjoint specialization and minimum child counts need transactional enforcement.
+    %% Address components are captured labels, not a canonical postcode directory:
+    %% no postcode-to-city/district FD is assumed in this design.
+
+    APP_USER {
+        int UserID PK "NN; IDENTITY"
+        nvarchar(50) FirstName "NN"
+        nvarchar(50) LastName "NN"
+        nvarchar(254) Email UK "NN"
+        nvarchar(255) PasswordHash "NN; encoded password hash"
+        datetime2(0) RegistrationDate "NN; DEFAULT current UTC time"
+        nvarchar(12) AccountStatus "NN; CHECK Active/Inactive/Suspended"
+        nvarchar(20) UserRole "NN; CHECK Customer/Organizer/Admin/VenueManager"
+    }
+
+    CUSTOMER {
+        int UserID PK, FK "NN; APP_USER.UserID"
+        date DateOfBirth "NN"
+        nvarchar(200) BillingStreet "NN"
+        nvarchar(100) BillingDistrict "NN"
+        nvarchar(100) BillingCity "NN"
+        nvarchar(10) BillingPostalCode "NN"
+        nvarchar(10) PreferredEventType "NN; CHECK Concert/Theater/Both"
+        int ReferrerCustomerID FK "NULL; CUSTOMER.UserID; no self-referral"
+    }
+
+    ORGANIZER {
+        int UserID PK, FK "NN; APP_USER.UserID"
+        nvarchar(150) OrganizationName "NN"
+        char(10) TaxNumber UK "NN; 10 digits"
+        nvarchar(200) BusinessStreet "NN"
+        nvarchar(100) BusinessDistrict "NN"
+        nvarchar(100) BusinessCity "NN"
+        nvarchar(10) BusinessPostalCode "NN"
+        nvarchar(12) VerificationStatus "NN; CHECK Pending/Verified/Rejected"
+        int VerifiedByAdminID FK "NULL; ADMIN.UserID; verifier"
+    }
+
+    ADMIN {
+        int UserID PK, FK "NN; APP_USER.UserID"
+        nvarchar(30) EmployeeNumber UK "NN"
+        nvarchar(12) AccessLevel "NN; CHECK Standard/SuperAdmin"
+        date HireDate "NN"
+    }
+
+    VENUE_MANAGER {
+        int UserID PK, FK "NN; APP_USER.UserID"
+        nvarchar(30) EmployeeNumber UK "NN"
+        date HireDate "NN"
+        nvarchar(10) EmploymentStatus "NN; CHECK FullTime/PartTime"
+    }
+
+    USER_PHONE {
+        int UserID PK, FK "NN; APP_USER.UserID; composite PK"
+        nvarchar(20) PhoneNumber PK "NN; composite PK (UserID, PhoneNumber)"
+    }
+
+    VENUE {
+        int VenueID PK "NN; IDENTITY"
+        int VenueManagerID FK "NN; VENUE_MANAGER.UserID"
+        nvarchar(150) VenueName "NN"
+        nvarchar(200) Street "NN"
+        nvarchar(100) District "NN"
+        nvarchar(100) City "NN"
+        nvarchar(10) PostalCode "NN"
+        nvarchar(20) ContactPhone "NN"
+        nvarchar(20) VenueStatus "NN; CHECK Active/Inactive/UnderMaintenance"
+    }
+
+    HALL {
+        int HallID PK "NN; IDENTITY"
+        int VenueID FK "NN; VENUE.VenueID"
+        nvarchar(100) HallName "NN"
+        nvarchar(15) HallType "NN; CHECK Concert/Theater/Multipurpose"
+        int FloorNumber "NN"
+        nvarchar(20) HallStatus "NN; CHECK Active/Inactive/UnderMaintenance"
+    }
+
+    SEAT_CATEGORY {
+        int CategoryID PK "NN; IDENTITY"
+        nvarchar(10) CategoryTier "NN; CHECK VIP/Premium/Standard/Economy; composite UK"
+        nvarchar(80) CategoryName "NN; composite UK (CategoryTier, CategoryName)"
+        nvarchar(500) CategoryDescription "NN"
+        decimal PriceMultiplier "DECIMAL(8,4); NN; greater than 0"
+        nvarchar(100) CategoryDisplayName "Computed PERSISTED from CategoryTier and CategoryName"
+    }
+
+    SEAT {
+        int HallID PK, FK "NN; HALL.HallID; composite PK"
+        int SeatNo PK "NN; positive; composite PK (HallID, SeatNo)"
+        int SeatID UK "NN; IDENTITY; alternate key for session-seat FK"
+        int CategoryID FK "NN; SEAT_CATEGORY.CategoryID"
+        nvarchar(10) RowNo "NN"
+        nvarchar(20) SeatStatus "NN; CHECK Active/Inactive/UnderMaintenance"
+        bit IsAccessible "NN; DEFAULT 0"
+        nvarchar(32) SeatLabel "Computed PERSISTED from HallID and SeatNo"
+    }
+
+    EVENT {
+        int EventID PK "NN; IDENTITY"
+        int OrganizerID FK "NN; ORGANIZER.UserID"
+        nvarchar(150) EventName "NN"
+        nvarchar(10) EventType "NN; CHECK Concert/Theater"
+        nvarchar(1000) EventDescription "NN"
+        int Duration "NN; positive minutes"
+        decimal BasePrice "DECIMAL(12,2); NN; nonnegative TRY"
+        nvarchar(12) EventStatus "NN; CHECK Draft/Published/Cancelled/Completed"
+    }
+
+    EVENT_SESSION {
+        int SessionID PK "NN; IDENTITY"
+        int EventID FK "NN; EVENT.EventID"
+        int HallID FK "NN; HALL.HallID"
+        datetime2(0) StartDateTime "NN"
+        datetime2(0) EndDateTime "NN; after StartDateTime"
+        datetime2(0) SalesStartDateTime "NN"
+        datetime2(0) SalesEndDateTime "NN; after sales start and at/before session start"
+        nvarchar(12) SessionStatus "NN; CHECK Scheduled/Cancelled/Completed"
+    }
+
+    SESSION_CATEGORY {
+        int SessionID PK, FK "NN; EVENT_SESSION.SessionID; composite PK"
+        int CategoryID PK, FK "NN; SEAT_CATEGORY.CategoryID; composite PK"
+        int CategorySalesLimit "NN; nonnegative; BR-26"
+    }
+
+    SESSION_SEAT {
+        int SessionSeatID PK "NN; IDENTITY"
+        int SessionID FK "NN; EVENT_SESSION.SessionID; composite UK"
+        int SeatID FK "NN; SEAT.SeatID (alternate key); composite UK (SessionID, SeatID)"
+        nvarchar(12) AvailabilityStatus "NN; CHECK Available/Reserved/Sold/Blocked"
+        datetime2(0) LastUpdatedDateTime "NN; DEFAULT current UTC time"
+    }
+
+    RESERVATION {
+        int ReservationID PK "NN; IDENTITY"
+        int CustomerID FK "NN; CUSTOMER.UserID"
+        datetime2(0) ReservationDateTime "NN"
+        datetime2(0) ExpirationDateTime "NN; after ReservationDateTime"
+        nvarchar(12) ReservationStatus "NN; CHECK Pending/Confirmed/Cancelled/Expired"
+        decimal TotalAmount "DECIMAL(12,2); NN; DEFAULT 0; stored derived total maintained by T4"
+    }
+
+    TICKET_PACKAGE {
+        int PackageID PK "NN; IDENTITY"
+        int OrganizerID FK "NN; ORGANIZER.UserID"
+        nvarchar(150) PackageName "NN"
+        nvarchar(500) PackageDescription "NN"
+        decimal DiscountRate "DECIMAL(5,2); NN; 0 <= rate < 100"
+        datetime2(0) SalesStartDateTime "NN"
+        datetime2(0) SalesEndDateTime "NN; after SalesStartDateTime"
+        nvarchar(10) PackageStatus "NN; CHECK Active/Inactive/Expired"
+    }
+
+    PACKAGE_EVENT {
+        int PackageEventID PK "NN; IDENTITY"
+        int PackageID FK "NN; TICKET_PACKAGE.PackageID; composite UK"
+        int SessionID FK "NN; EVENT_SESSION.SessionID; composite UK (PackageID, SessionID)"
+        datetime2(0) AddedDateTime "NN"
+        int DisplayOrder "NN; positive"
+    }
+
+    TICKET {
+        int TicketID PK "NN; IDENTITY"
+        int ReservationID FK "NN; RESERVATION.ReservationID"
+        int SessionSeatID FK "NN; SESSION_SEAT.SessionSeatID"
+        int PackageID FK "NULL; TICKET_PACKAGE.PackageID"
+        nvarchar(50) TicketCode "NULL before issuance; unique filtered index when NOT NULL"
+        datetime2(0) IssueDateTime "NULL before issuance"
+        decimal TicketPrice "DECIMAL(12,2); NN; nonnegative agreed TRY price"
+        nvarchar(12) TicketStatus "NN; CHECK Reserved/Issued/Used/Cancelled/Refunded"
+    }
+
+    PAYMENT {
+        int PaymentID PK "NN; IDENTITY"
+        int ReservationID FK, UK "NN; RESERVATION.ReservationID; at most one successful payment"
+        datetime2(0) PaymentDateTime "NN"
+        decimal PaymentAmount "DECIMAL(12,2); NN; positive TRY"
+        nvarchar(15) PaymentMethod "NN; CHECK CreditCard/DebitCard/BankTransfer"
+        nvarchar(80) TransactionReference UK "NN"
+        nvarchar(20) PaymentStatus "NN; CHECK Completed/PartiallyRefunded/Refunded"
+    }
+
+    REFUND {
+        int RefundID PK "NN; IDENTITY"
+        int TicketID FK "NN; TICKET.TicketID; owner and original payment reached through reservation"
+        int ReviewedByAdminID FK "NULL; ADMIN.UserID"
+        int ApprovedByAdminID FK "NULL; ADMIN.UserID"
+        datetime2(0) RequestDateTime "NN"
+        datetime2(0) RefundDateTime "NULL until completed"
+        decimal RefundAmount "DECIMAL(12,2); NN; positive TRY"
+        nvarchar(500) RefundReason "NN"
+        nvarchar(12) RefundStatus "NN; CHECK Pending/Approved/Rejected/Completed"
+    }
+
+    PRICING_RULE {
+        int RuleID PK "NN; IDENTITY"
+        int SessionID FK "NN; EVENT_SESSION.SessionID"
+        nvarchar(100) RuleName "NN"
+        nvarchar(20) RuleType "NN; CHECK OccupancyBased/TimeBased"
+        decimal ThresholdValue "DECIMAL(10,2); NN; domain depends on RuleType"
+        decimal PriceMultiplier "DECIMAL(8,4); NN; greater than 0"
+        datetime2(0) StartDateTime "NN"
+        datetime2(0) EndDateTime "NN; after StartDateTime"
+        int Priority "NN; positive; 1 is highest"
+        nvarchar(10) RuleStatus "NN; CHECK Active/Inactive"
+    }
+
+    COMMISSION {
+        int CommissionID PK "NN; IDENTITY"
+        int TicketID FK, UK "NN; TICKET.TicketID; at most one commission"
+        int OrganizerID FK "NN; ORGANIZER.UserID; match ticket event organizer (BR-29)"
+        int SettledByAdminID FK "NULL; ADMIN.UserID"
+        decimal CommissionRate "DECIMAL(5,2); NN; 0 through 100"
+        datetime2(0) CommissionDateTime "NN"
+        nvarchar(12) CommissionStatus "NN; CHECK Pending/Settled/Cancelled"
+    }
+
+    AuditLog {
+        bigint AuditID PK "NN; IDENTITY"
+        nvarchar(128) TableName "NN"
+        nvarchar(200) RecordKey "NN; source primary key"
+        nvarchar(10) OperationType "NN; CHECK INSERT/UPDATE/DELETE"
+        nvarchar OldValues "NVARCHAR(MAX); NULL; JSON snapshot"
+        nvarchar NewValues "NVARCHAR(MAX); NULL; JSON snapshot"
+        nvarchar(128) ChangedBy "NN; database actor"
+        datetime2(0) ChangedAt "NN; DEFAULT current UTC time"
+    }
+
+    APP_USER ||--o| CUSTOMER : "IsCustomer"
+    APP_USER ||--o| ORGANIZER : "IsOrganizer"
+    APP_USER ||--o| ADMIN : "IsAdmin"
+    APP_USER ||--o| VENUE_MANAGER : "IsVenueManager"
+    APP_USER ||--|{ USER_PHONE : "HasPhone"
+    CUSTOMER |o..o{ CUSTOMER : "Refers"
+    CUSTOMER ||..o{ RESERVATION : "Makes"
+    ORGANIZER ||..o{ EVENT : "Organizes"
+    VENUE_MANAGER ||..o{ VENUE : "Manages"
+    VENUE ||..|{ HALL : "Contains"
+    HALL ||--|{ SEAT : "Identifies"
+    SEAT_CATEGORY ||..o{ SEAT : "Classifies"
+    EVENT ||..o{ EVENT_SESSION : "Has"
+    HALL ||..o{ EVENT_SESSION : "Hosts"
+    EVENT_SESSION ||--o{ SESSION_CATEGORY : "Offers"
+    SEAT_CATEGORY ||--o{ SESSION_CATEGORY : "OfferedIn"
+    EVENT_SESSION ||..o{ SESSION_SEAT : "Has"
+    SEAT ||..o{ SESSION_SEAT : "AssignedTo"
+    RESERVATION ||..|{ TICKET : "Includes"
+    RESERVATION ||..o| PAYMENT : "HasPayment"
+    TICKET ||..o{ REFUND : "HasRefund"
+    EVENT_SESSION ||..o{ PRICING_RULE : "Applies"
+    TICKET ||..o| COMMISSION : "Generates"
+    ORGANIZER ||..o{ COMMISSION : "Incurs"
+    ORGANIZER ||..o{ TICKET_PACKAGE : "Creates"
+    TICKET_PACKAGE ||..o{ PACKAGE_EVENT : "Contains"
+    EVENT_SESSION ||..o{ PACKAGE_EVENT : "IncludedIn"
+    SESSION_SEAT ||..o{ TICKET : "CorrespondsTo"
+    TICKET_PACKAGE |o..o{ TICKET : "PurchasedAs"
+    ADMIN |o..o{ REFUND : "Reviews"
+    ADMIN |o..o{ REFUND : "Approves"
+    ADMIN |o..o{ ORGANIZER : "Verifies"
+    ADMIN |o..o{ COMMISSION : "Settles"
+
+    %% BR-27/28: REFUND stores TicketID only. The refund workflow validates the
+    %% requesting customer's identity and the related successful payment, obtained
+    %% from TICKET -> RESERVATION -> CUSTOMER/PAYMENT. No redundant refund FKs.
+    %% BR-22: SESSION_SEAT references the alternate SeatID; validate that the seat
+    %% hall matches the session hall. Parent hall changes must also be guarded.
+    %% BR-29: COMMISSION.TicketID is UNIQUE, so OrganizerID depends on a candidate
+    %% key, not a non-key column. Validate that it matches the ticket's organizer.
+    %% TicketCode is conditionally unique, not a candidate key for all ticket rows.
+    %% CategoryDisplayName and SeatLabel are deterministic labels from candidate
+    %% keys; their formulas give unique labels without additional indexes.
+    %% Planned FK actions: APP_USER -> USER_PHONE ON DELETE CASCADE;
+    %% ADMIN -> ORGANIZER (VerifiedByAdminID) ON DELETE SET NULL;
+    %% all others ON DELETE NO ACTION; ON UPDATE NO ACTION for all.
+    %% Candidate keys / FD review (under the declared business rules; all listed
+    %% keys determine every base column of their table, with no other non-trivial
+    %% dependencies assumed). Key-based generated labels also uniquely identify
+    %% their source rows; actual stored/computed expressions are pending DDL.
+    %% APP_USER: UserID; Email.
+    %% CUSTOMER: UserID.
+    %% ORGANIZER: UserID; TaxNumber.
+    %% ADMIN: UserID; EmployeeNumber.
+    %% VENUE_MANAGER: UserID; EmployeeNumber.
+    %% USER_PHONE: (UserID, PhoneNumber).
+    %% VENUE: VenueID.
+    %% HALL: HallID.
+    %% SEAT_CATEGORY: CategoryID; (CategoryTier, CategoryName);
+    %%   CategoryDisplayName (computed as CategoryTier + ': ' + CategoryName).
+    %% SEAT: (HallID, SeatNo); SeatID;
+    %%   SeatLabel (computed as 'H' + HallID + '-S' + SeatNo).
+    %% EVENT: EventID.
+    %% EVENT_SESSION: SessionID.
+    %% SESSION_CATEGORY: (SessionID, CategoryID).
+    %% SESSION_SEAT: SessionSeatID; (SessionID, SeatID).
+    %% RESERVATION: ReservationID.
+    %% TICKET_PACKAGE: PackageID.
+    %% PACKAGE_EVENT: PackageEventID; (PackageID, SessionID).
+    %% TICKET: TicketID.
+    %% PAYMENT: PaymentID; ReservationID; TransactionReference.
+    %% REFUND: RefundID.
+    %% PRICING_RULE: RuleID.
+    %% COMMISSION: CommissionID; TicketID.
+    %% AuditLog: AuditID.
+    %% Derived attributes not stored: FullName display; TotalTicketsPurchased;
+    %% TotalEvents; TotalManagedVenues; TotalHalls; TotalCapacity; Capacity;
+    %% EVENT.TotalSessions; OccupancyRate; CurrentPrice; CommissionAmount;
+    %% TICKET_PACKAGE.TotalSessions. Calculate these in views/functions.
+    %% Paid ticket ownership and original payment association must be stable;
+    %% BR-27/28 checks also require owner authorization and a successful payment.
+    %% Actual named constraints, DEFAULTs, computed expressions, triggers and FK
+    %% actions will be implemented and tested in the SQL stage.

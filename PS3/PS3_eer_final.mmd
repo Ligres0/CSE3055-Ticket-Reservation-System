@@ -1,4 +1,3 @@
-
 erDiagram
     %% notation: hoffer
 
@@ -67,6 +66,7 @@ erDiagram
 
     SEAT_CATEGORY["SEAT_CATEGORY"] {
         id CategoryID PK
+        simple CategoryTier
         simple CategoryName
         simple CategoryDescription
         simple PriceMultiplier
@@ -187,7 +187,7 @@ erDiagram
     RESERVATION ||--|{ TICKET : "Includes"
     RESERVATION ||--o| PAYMENT : "HasPayment"
 
-    PAYMENT ||--o{ REFUND : "Generates"
+    %% Original payment is obtained through REFUND -> TICKET -> RESERVATION -> PAYMENT (BR-28).
     TICKET ||--o{ REFUND : "HasRefund"
     EVENT_SESSION ||--o{ PRICING_RULE : "Applies"
 
@@ -204,7 +204,7 @@ erDiagram
     TICKET_PACKAGE |o--o{ TICKET : "PurchasedAs"
 
     CUSTOMER |o--o{ CUSTOMER : "Refers (Referrer / Referred Customer)"
-    CUSTOMER ||--o{ REFUND : "Requests"
+    %% Refund requester is the reservation owner, obtained through TICKET -> RESERVATION -> CUSTOMER (BR-27).
 
     ADMIN |o--o{ REFUND : "Reviews"
     ADMIN |o--o{ REFUND : "Approves"
