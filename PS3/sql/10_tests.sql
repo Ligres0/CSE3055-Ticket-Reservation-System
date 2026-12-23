@@ -624,3 +624,82 @@ SELECT COUNT(*) AS TotalRows FROM dbo.vw_PendingOrganizers;
 GO
 SET NOCOUNT OFF;
 GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== I1-I5 index definitions ===';
+SELECT t.name AS TableName, i.name AS IndexName, i.has_filter
+FROM sys.indexes i JOIN sys.tables t ON t.object_id = i.object_id
+WHERE i.name IN (N'IX_EVENT_SESSION_HallID_StartDateTime', N'IX_RESERVATION_CustomerID',
+                 N'IX_RESERVATION_Pending_Expiration', N'IX_TICKET_ReservationID', N'IX_EVENT_OrganizerID')
+ORDER BY i.name;
+GO
+
+PRINT '=== I2 benchmark: customer reservation history ===';
+ALTER INDEX IX_RESERVATION_CustomerID ON dbo.RESERVATION DISABLE;
+GO
+PRINT '--- BEFORE (index disabled) ---';
+DECLARE @Customer INT = (SELECT MIN(CustomerID) FROM dbo.RESERVATION);
+SET STATISTICS IO ON;
+SELECT ReservationID, ReservationDateTime, ReservationStatus, TotalAmount
+FROM dbo.RESERVATION
+WHERE CustomerID = @Customer;
+SET STATISTICS IO OFF;
+GO
+ALTER INDEX IX_RESERVATION_CustomerID ON dbo.RESERVATION REBUILD;
+GO
+PRINT '--- AFTER (index rebuilt) ---';
+DECLARE @Customer INT = (SELECT MIN(CustomerID) FROM dbo.RESERVATION);
+SET STATISTICS IO ON;
+SELECT ReservationID, ReservationDateTime, ReservationStatus, TotalAmount
+FROM dbo.RESERVATION
+WHERE CustomerID = @Customer;
+SET STATISTICS IO OFF;
+GO
+
+PRINT '=== I3 benchmark: expired pending reservations ===';
+ALTER INDEX IX_RESERVATION_Pending_Expiration ON dbo.RESERVATION DISABLE;
+GO
+PRINT '--- BEFORE (index disabled) ---';
+SET STATISTICS IO ON;
+SELECT ReservationID, ExpirationDateTime
+FROM dbo.RESERVATION
+WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSUTCDATETIME();
+SET STATISTICS IO OFF;
+GO
+ALTER INDEX IX_RESERVATION_Pending_Expiration ON dbo.RESERVATION REBUILD;
+GO
+PRINT '--- AFTER (index rebuilt) ---';
+SET STATISTICS IO ON;
+SELECT ReservationID, ExpirationDateTime
+FROM dbo.RESERVATION
+WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSUTCDATETIME();
+SET STATISTICS IO OFF;
+GO
+
+PRINT '=== I4 benchmark: tickets of one reservation ===';
+ALTER INDEX IX_TICKET_ReservationID ON dbo.TICKET DISABLE;
+GO
+PRINT '--- BEFORE (index disabled) ---';
+DECLARE @Reservation INT = (SELECT MIN(ReservationID) FROM dbo.TICKET);
+SET STATISTICS IO ON;
+SELECT TicketID, TicketStatus, TicketPrice
+FROM dbo.TICKET
+WHERE ReservationID = @Reservation;
+SET STATISTICS IO OFF;
+GO
+ALTER INDEX IX_TICKET_ReservationID ON dbo.TICKET REBUILD;
+GO
+PRINT '--- AFTER (index rebuilt) ---';
+DECLARE @Reservation INT = (SELECT MIN(ReservationID) FROM dbo.TICKET);
+SET STATISTICS IO ON;
+SELECT TicketID, TicketStatus, TicketPrice
+FROM dbo.TICKET
+WHERE ReservationID = @Reservation;
+SET STATISTICS IO OFF;
+GO
+SET NOCOUNT OFF;
+GO
