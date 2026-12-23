@@ -351,6 +351,7 @@ BEGIN
             SELECT 1
             FROM dbo.EVENT_SESSION
             WHERE HallID = @HallID
+              AND SessionStatus <> N'Cancelled'
               AND StartDateTime < @EndDateTime
               AND EndDateTime > @StartDateTime
         )
@@ -374,6 +375,14 @@ BEGIN
             IF ISJSON(@CategoryLimitsJson) <> 1
                OR LEFT(LTRIM(@CategoryLimitsJson), 1) <> N'['
                 THROW 50036, N'Invalid category limits JSON array.', 1;
+
+            IF EXISTS (
+                SELECT JSON_VALUE([value], '$.CategoryID')
+                FROM OPENJSON(@CategoryLimitsJson)
+                GROUP BY JSON_VALUE([value], '$.CategoryID')
+                HAVING COUNT(*) > 1
+            )
+                THROW 50038, N'Each seat category can be listed only once.', 1;
 
             INSERT INTO @CategoryLimits (CategoryID, CategorySalesLimit)
             SELECT CategoryID, CategorySalesLimit
@@ -1205,3 +1214,495 @@ BEGIN
     RETURN 0;
 END;
 GO
+
+-- P13: returns the account that matches the e-mail; the application verifies the password hash.
+CREATE OR ALTER PROCEDURE dbo.sp_GetLoginUser
+    @Email NVARCHAR(254)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT UserID, FirstName, LastName, UserRole, PasswordHash
+    FROM dbo.APP_USER
+    WHERE Email = TRIM(@Email) AND AccountStatus = N'Active';
+END;
+GO
+
+-- P14
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateEvent
+    @ActorUserID INT,
+    @EventID INT,
+    @GenreID INT,
+    @EventName NVARCHAR(150),
+    @EventDescription NVARCHAR(1000),
+    @Duration INT,
+    @BasePrice DECIMAL(12,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.[EVENT] WITH (UPDLOCK, HOLDLOCK) WHERE EventID = @EventID)
+            THROW 50301, N'Event not found.', 1;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.[EVENT] e
+                           JOIN dbo.APP_USER u ON u.UserID = e.OrganizerID
+                           WHERE e.EventID = @EventID AND e.OrganizerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50302, N'You are not authorized to change this event.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.[EVENT]
+                   WHERE EventID = @EventID AND EventStatus IN (N'Cancelled', N'Completed'))
+            THROW 50303, N'A cancelled or completed event cannot be changed.', 1;
+
+        IF NULLIF(TRIM(@EventName), N'') IS NULL OR NULLIF(TRIM(@EventDescription), N'') IS NULL
+           OR @Duration IS NULL OR @Duration <= 0 OR @BasePrice IS NULL OR @BasePrice < 0
+           OR NOT EXISTS (SELECT 1 FROM dbo.EVENT_GENRE WHERE GenreID = @GenreID)
+            THROW 50304, N'Invalid event details.', 1;
+
+        UPDATE dbo.[EVENT]
+        SET GenreID = @GenreID, EventName = TRIM(@EventName),
+            EventDescription = TRIM(@EventDescription), Duration = @Duration, BasePrice = @BasePrice
+        WHERE EventID = @EventID;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P15
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteEvent
+    @ActorUserID INT,
+    @EventID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.[EVENT] WITH (UPDLOCK, HOLDLOCK) WHERE EventID = @EventID)
+            THROW 50311, N'Event not found.', 1;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.[EVENT] e
+                           JOIN dbo.APP_USER u ON u.UserID = e.OrganizerID
+                           WHERE e.EventID = @EventID AND e.OrganizerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50312, N'You are not authorized to change this event.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.[EVENT] WHERE EventID = @EventID AND EventStatus <> N'Draft')
+           OR EXISTS (SELECT 1 FROM dbo.EVENT_SESSION WHERE EventID = @EventID)
+            THROW 50313, N'Only a draft event without sessions can be deleted.', 1;
+
+        DELETE FROM dbo.[EVENT] WHERE EventID = @EventID;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P16
+CREATE OR ALTER PROCEDURE dbo.sp_CreateVenue
+    @ActorUserID INT,
+    @VenueManagerID INT,
+    @VenueName NVARCHAR(150),
+    @Street NVARCHAR(200),
+    @District NVARCHAR(100),
+    @City NVARCHAR(100),
+    @PostalCode NVARCHAR(10),
+    @ContactPhone NVARCHAR(20),
+    @VenueID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+            THROW 50321, N'An active administrator is required.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.VENUE_MANAGER WHERE UserID = @VenueManagerID)
+            THROW 50322, N'Venue manager not found.', 1;
+
+        IF NULLIF(TRIM(@VenueName), N'') IS NULL OR NULLIF(TRIM(@Street), N'') IS NULL
+           OR NULLIF(TRIM(@District), N'') IS NULL OR NULLIF(TRIM(@City), N'') IS NULL
+           OR NULLIF(TRIM(@PostalCode), N'') IS NULL OR NULLIF(TRIM(@ContactPhone), N'') IS NULL
+            THROW 50323, N'All venue fields are required.', 1;
+
+        INSERT INTO dbo.VENUE (VenueManagerID, VenueName, Street, District, City, PostalCode, ContactPhone, VenueStatus)
+        VALUES (@VenueManagerID, TRIM(@VenueName), TRIM(@Street), TRIM(@District), TRIM(@City),
+                TRIM(@PostalCode), TRIM(@ContactPhone), N'Active');
+
+        SET @VenueID = SCOPE_IDENTITY();
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P17
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateVenue
+    @ActorUserID INT,
+    @VenueID INT,
+    @VenueName NVARCHAR(150),
+    @Street NVARCHAR(200),
+    @District NVARCHAR(100),
+    @City NVARCHAR(100),
+    @PostalCode NVARCHAR(10),
+    @ContactPhone NVARCHAR(20),
+    @VenueStatus NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.VENUE v
+                           JOIN dbo.APP_USER u ON u.UserID = v.VenueManagerID
+                           WHERE v.VenueID = @VenueID AND v.VenueManagerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50331, N'You are not authorized to manage this venue.', 1;
+
+        IF NULLIF(TRIM(@VenueName), N'') IS NULL OR NULLIF(TRIM(@Street), N'') IS NULL
+           OR NULLIF(TRIM(@District), N'') IS NULL OR NULLIF(TRIM(@City), N'') IS NULL
+           OR NULLIF(TRIM(@PostalCode), N'') IS NULL OR NULLIF(TRIM(@ContactPhone), N'') IS NULL
+            THROW 50332, N'All venue fields are required.', 1;
+
+        UPDATE dbo.VENUE
+        SET VenueName = TRIM(@VenueName), Street = TRIM(@Street), District = TRIM(@District),
+            City = TRIM(@City), PostalCode = TRIM(@PostalCode), ContactPhone = TRIM(@ContactPhone),
+            VenueStatus = @VenueStatus
+        WHERE VenueID = @VenueID;
+
+        IF @@ROWCOUNT = 0
+            THROW 50333, N'Venue not found.', 1;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P18
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteVenue
+    @ActorUserID INT,
+    @VenueID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+            THROW 50341, N'An active administrator is required.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.HALL WITH (UPDLOCK, HOLDLOCK) WHERE VenueID = @VenueID)
+            THROW 50342, N'A venue that has halls cannot be deleted.', 1;
+
+        DELETE FROM dbo.VENUE WHERE VenueID = @VenueID;
+
+        IF @@ROWCOUNT = 0
+            THROW 50343, N'Venue not found.', 1;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P19
+CREATE OR ALTER PROCEDURE dbo.sp_CreateHall
+    @ActorUserID INT,
+    @VenueID INT,
+    @HallName NVARCHAR(100),
+    @HallType NVARCHAR(15),
+    @FloorNumber INT,
+    @HallID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.VENUE v
+                           JOIN dbo.APP_USER u ON u.UserID = v.VenueManagerID
+                           WHERE v.VenueID = @VenueID AND v.VenueManagerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50351, N'You are not authorized to manage this venue.', 1;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.VENUE WHERE VenueID = @VenueID)
+           OR NULLIF(TRIM(@HallName), N'') IS NULL OR @FloorNumber IS NULL
+            THROW 50352, N'A venue, hall name and floor number are required.', 1;
+
+        INSERT INTO dbo.HALL (VenueID, HallName, HallType, FloorNumber, HallStatus)
+        VALUES (@VenueID, TRIM(@HallName), @HallType, @FloorNumber, N'Active');
+
+        SET @HallID = SCOPE_IDENTITY();
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P20
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateHall
+    @ActorUserID INT,
+    @HallID INT,
+    @HallName NVARCHAR(100),
+    @HallType NVARCHAR(15),
+    @FloorNumber INT,
+    @HallStatus NVARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @VenueID INT = (SELECT VenueID FROM dbo.HALL WITH (UPDLOCK, HOLDLOCK) WHERE HallID = @HallID);
+
+        IF @VenueID IS NULL
+            THROW 50361, N'Hall not found.', 1;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.VENUE v
+                           JOIN dbo.APP_USER u ON u.UserID = v.VenueManagerID
+                           WHERE v.VenueID = @VenueID AND v.VenueManagerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50362, N'You are not authorized to manage this venue.', 1;
+
+        IF NULLIF(TRIM(@HallName), N'') IS NULL OR @FloorNumber IS NULL
+            THROW 50363, N'A hall name and floor number are required.', 1;
+
+        UPDATE dbo.HALL
+        SET HallName = TRIM(@HallName), HallType = @HallType,
+            FloorNumber = @FloorNumber, HallStatus = @HallStatus
+        WHERE HallID = @HallID;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P21
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteHall
+    @ActorUserID INT,
+    @HallID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @VenueID INT = (SELECT VenueID FROM dbo.HALL WITH (UPDLOCK, HOLDLOCK) WHERE HallID = @HallID);
+
+        IF @VenueID IS NULL
+            THROW 50371, N'Hall not found.', 1;
+
+        IF NOT (EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+                OR EXISTS (SELECT 1 FROM dbo.VENUE v
+                           JOIN dbo.APP_USER u ON u.UserID = v.VenueManagerID
+                           WHERE v.VenueID = @VenueID AND v.VenueManagerID = @ActorUserID
+                             AND u.AccountStatus = N'Active'))
+            THROW 50372, N'You are not authorized to manage this venue.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.SEAT WHERE HallID = @HallID)
+           OR EXISTS (SELECT 1 FROM dbo.EVENT_SESSION WHERE HallID = @HallID)
+            THROW 50373, N'A hall with seats or sessions cannot be deleted.', 1;
+
+        DELETE FROM dbo.HALL WHERE HallID = @HallID;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P22
+CREATE OR ALTER PROCEDURE dbo.sp_CreateSeatCategory
+    @ActorUserID INT,
+    @CategoryTier NVARCHAR(10),
+    @CategoryName NVARCHAR(80),
+    @CategoryDescription NVARCHAR(500),
+    @PriceMultiplier DECIMAL(8,4),
+    @CategoryID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+            THROW 50381, N'An active administrator is required.', 1;
+
+        IF NULLIF(TRIM(@CategoryName), N'') IS NULL OR NULLIF(TRIM(@CategoryDescription), N'') IS NULL
+           OR @PriceMultiplier IS NULL OR @PriceMultiplier <= 0
+            THROW 50382, N'A name, description and positive price multiplier are required.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.SEAT_CATEGORY WITH (UPDLOCK, HOLDLOCK)
+                   WHERE CategoryTier = @CategoryTier AND CategoryName = TRIM(@CategoryName))
+            THROW 50383, N'This category already exists.', 1;
+
+        INSERT INTO dbo.SEAT_CATEGORY (CategoryTier, CategoryName, CategoryDescription, PriceMultiplier)
+        VALUES (@CategoryTier, TRIM(@CategoryName), TRIM(@CategoryDescription), @PriceMultiplier);
+
+        SET @CategoryID = SCOPE_IDENTITY();
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P23
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateSeatCategory
+    @ActorUserID INT,
+    @CategoryID INT,
+    @CategoryTier NVARCHAR(10),
+    @CategoryName NVARCHAR(80),
+    @CategoryDescription NVARCHAR(500),
+    @PriceMultiplier DECIMAL(8,4)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+            THROW 50391, N'An active administrator is required.', 1;
+
+        IF NULLIF(TRIM(@CategoryName), N'') IS NULL OR NULLIF(TRIM(@CategoryDescription), N'') IS NULL
+           OR @PriceMultiplier IS NULL OR @PriceMultiplier <= 0
+            THROW 50392, N'A name, description and positive price multiplier are required.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.SEAT_CATEGORY WITH (UPDLOCK, HOLDLOCK)
+                   WHERE CategoryTier = @CategoryTier AND CategoryName = TRIM(@CategoryName) AND CategoryID <> @CategoryID)
+            THROW 50393, N'This category already exists.', 1;
+
+        UPDATE dbo.SEAT_CATEGORY
+        SET CategoryTier = @CategoryTier, CategoryName = TRIM(@CategoryName),
+            CategoryDescription = TRIM(@CategoryDescription), PriceMultiplier = @PriceMultiplier
+        WHERE CategoryID = @CategoryID;
+
+        IF @@ROWCOUNT = 0
+            THROW 50394, N'Category not found.', 1;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- P24
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteSeatCategory
+    @ActorUserID INT,
+    @CategoryID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        IF NOT EXISTS (SELECT 1 FROM dbo.APP_USER
+                       WHERE UserID = @ActorUserID AND UserRole = N'Admin' AND AccountStatus = N'Active')
+            THROW 50401, N'An active administrator is required.', 1;
+
+        IF EXISTS (SELECT 1 FROM dbo.SEAT WHERE CategoryID = @CategoryID)
+           OR EXISTS (SELECT 1 FROM dbo.SESSION_CATEGORY WHERE CategoryID = @CategoryID)
+            THROW 50402, N'A category that is in use cannot be deleted.', 1;
+
+        DELETE FROM dbo.SEAT_CATEGORY WHERE CategoryID = @CategoryID;
+
+        IF @@ROWCOUNT = 0
+            THROW 50403, N'Category not found.', 1;
+
+        COMMIT TRANSACTION;
+        RETURN 0;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
