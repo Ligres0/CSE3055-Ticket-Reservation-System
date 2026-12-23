@@ -264,3 +264,127 @@ END CATCH;
 IF @@TRANCOUNT <> 0 THROW 51013, N'A procedure left a transaction open.', 1;
 SET NOCOUNT OFF;
 GO
+
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== T1 trg_Payment_Audit ===';
+SELECT PaymentID, PaymentMethod FROM dbo.PAYMENT WHERE PaymentID IN (1, 2);
+SELECT COUNT(*) AS AuditRowsBefore FROM dbo.AuditLog;
+-- multi-row UPDATE
+UPDATE dbo.PAYMENT
+SET PaymentMethod = CASE WHEN PaymentMethod = N'BankTransfer' THEN N'CreditCard' ELSE N'BankTransfer' END
+WHERE PaymentID IN (1, 2);
+SELECT PaymentID, PaymentMethod FROM dbo.PAYMENT WHERE PaymentID IN (1, 2);
+-- multi-row DELETE (rolled back to keep the sample data)
+BEGIN TRANSACTION;
+DELETE FROM dbo.PAYMENT WHERE PaymentID IN (1, 2);
+SELECT RecordKey, OperationType, OldValues, NewValues, ChangedBy, ChangedAt
+FROM dbo.AuditLog ORDER BY AuditID;
+ROLLBACK TRANSACTION;
+SELECT COUNT(*) AS AuditRowsAfter FROM dbo.AuditLog;
+GO
+
+PRINT '=== T2 trg_EventSession_NoOverlap ===';
+BEGIN TRANSACTION;
+SELECT COUNT(*) AS SessionsBefore FROM dbo.EVENT_SESSION WHERE HallID = 1;
+INSERT INTO dbo.EVENT_SESSION
+    (EventID, HallID, StartDateTime, EndDateTime, SalesStartDateTime, SalesEndDateTime, SessionStatus)
+VALUES
+    (1, 1, '2031-03-01T18:00:00', '2031-03-01T20:00:00', '2031-01-01T09:00:00', '2031-03-01T17:00:00', N'Scheduled'),
+    (1, 1, '2031-03-02T18:00:00', '2031-03-02T20:00:00', '2031-01-01T09:00:00', '2031-03-02T17:00:00', N'Scheduled');
+SELECT COUNT(*) AS SessionsAfter FROM dbo.EVENT_SESSION WHERE HallID = 1;
+BEGIN TRY
+    INSERT INTO dbo.EVENT_SESSION
+        (EventID, HallID, StartDateTime, EndDateTime, SalesStartDateTime, SalesEndDateTime, SessionStatus)
+    VALUES
+        (1, 1, '2031-04-01T18:00:00', '2031-04-01T20:00:00', '2031-01-01T09:00:00', '2031-04-01T17:00:00', N'Scheduled'),
+        (1, 1, '2031-04-01T19:00:00', '2031-04-01T21:00:00', '2031-01-01T09:00:00', '2031-04-01T18:00:00', N'Scheduled');
+    THROW 51101, N'T2 accepted overlapping sessions.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50201 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '=== T3 trg_SessionSeat_SameHall ===';
+DECLARE @Hall INT, @Session INT;
+SELECT TOP (1) @Hall = HallID FROM dbo.SEAT GROUP BY HallID HAVING COUNT(*) >= 2 ORDER BY HallID;
+BEGIN TRANSACTION;
+INSERT INTO dbo.EVENT_SESSION
+    (EventID, HallID, StartDateTime, EndDateTime, SalesStartDateTime, SalesEndDateTime, SessionStatus)
+VALUES (1, @Hall, '2031-05-01T18:00:00', '2031-05-01T20:00:00', '2031-01-01T09:00:00', '2031-05-01T17:00:00', N'Scheduled');
+SET @Session = SCOPE_IDENTITY();
+SELECT COUNT(*) AS SessionSeatsBefore FROM dbo.SESSION_SEAT WHERE SessionID = @Session;
+INSERT INTO dbo.SESSION_SEAT (SessionID, SeatID, AvailabilityStatus)
+SELECT TOP (2) @Session, SeatID, N'Available' FROM dbo.SEAT WHERE HallID = @Hall ORDER BY SeatID;
+SELECT COUNT(*) AS SessionSeatsAfter FROM dbo.SESSION_SEAT WHERE SessionID = @Session;
+BEGIN TRY
+    INSERT INTO dbo.SESSION_SEAT (SessionID, SeatID, AvailabilityStatus)
+    SELECT TOP (2) @Session, SeatID, N'Available' FROM dbo.SEAT WHERE HallID <> @Hall ORDER BY SeatID;
+    THROW 51102, N'T3 accepted a seat of another hall.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50202 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+GO
+
+PRINT '=== T4 trg_Ticket_ReservationTotal ===';
+DECLARE @Reservation INT, @Customer INT;
+SELECT TOP (1) @Customer = UserID FROM dbo.CUSTOMER ORDER BY UserID;
+BEGIN TRANSACTION;
+INSERT INTO dbo.RESERVATION (CustomerID, ReservationDateTime, ExpirationDateTime, ReservationStatus)
+VALUES (@Customer, '2031-01-01T10:00:00', '2031-01-01T10:15:00', N'Pending');
+SET @Reservation = SCOPE_IDENTITY();
+SELECT TotalAmount AS TotalBefore FROM dbo.RESERVATION WHERE ReservationID = @Reservation;
+-- multi-row INSERT
+INSERT INTO dbo.TICKET (ReservationID, SessionSeatID, TicketPrice, TicketStatus)
+SELECT TOP (2) @Reservation, ss.SessionSeatID, 250.00, N'Reserved'
+FROM dbo.SESSION_SEAT ss
+WHERE ss.AvailabilityStatus = N'Available'
+  AND NOT EXISTS (SELECT 1 FROM dbo.TICKET t
+                  WHERE t.SessionSeatID = ss.SessionSeatID
+                    AND t.TicketStatus IN (N'Reserved', N'Issued', N'Used'))
+ORDER BY ss.SessionSeatID;
+SELECT TotalAmount AS TotalAfterInsert FROM dbo.RESERVATION WHERE ReservationID = @Reservation;
+IF (SELECT TotalAmount FROM dbo.RESERVATION WHERE ReservationID = @Reservation) <> 500.00
+    THROW 51103, N'T4 did not add the ticket prices.', 1;
+-- multi-row DELETE
+DELETE FROM dbo.TICKET WHERE ReservationID = @Reservation;
+SELECT TotalAmount AS TotalAfterDelete FROM dbo.RESERVATION WHERE ReservationID = @Reservation;
+IF (SELECT TotalAmount FROM dbo.RESERVATION WHERE ReservationID = @Reservation) <> 0
+    THROW 51103, N'T4 did not reset the total.', 1;
+ROLLBACK TRANSACTION;
+GO
+
+PRINT '=== T5 trg_EventSession_SoftDelete ===';
+BEGIN TRANSACTION;
+INSERT INTO dbo.EVENT_SESSION
+    (EventID, HallID, StartDateTime, EndDateTime, SalesStartDateTime, SalesEndDateTime, SessionStatus)
+VALUES
+    (1, 1, '2032-03-01T18:00:00', '2032-03-01T20:00:00', '2032-01-01T09:00:00', '2032-03-01T17:00:00', N'Scheduled'),
+    (1, 1, '2032-03-02T18:00:00', '2032-03-02T20:00:00', '2032-01-01T09:00:00', '2032-03-02T17:00:00', N'Scheduled');
+SELECT SessionID, SessionStatus FROM dbo.EVENT_SESSION WHERE StartDateTime >= '2032-01-01';
+-- multi-row DELETE: the rows stay, their status becomes Cancelled
+DELETE FROM dbo.EVENT_SESSION WHERE StartDateTime >= '2032-01-01';
+SELECT SessionID, SessionStatus FROM dbo.EVENT_SESSION WHERE StartDateTime >= '2032-01-01';
+BEGIN TRY
+    DELETE FROM dbo.EVENT_SESSION
+    WHERE SessionID IN (SELECT ss.SessionID
+                        FROM dbo.SESSION_SEAT ss
+                        JOIN dbo.TICKET t ON t.SessionSeatID = ss.SessionSeatID
+                        WHERE t.TicketStatus = N'Issued');
+    THROW 51104, N'T5 deleted a session with active tickets.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50203 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SET NOCOUNT OFF;
+GO
