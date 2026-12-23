@@ -388,3 +388,239 @@ END CATCH;
 IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 SET NOCOUNT OFF;
 GO
+
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== P13 sp_GetLoginUser ===';
+EXEC dbo.sp_GetLoginUser N'admin.001@example.com';
+EXEC dbo.sp_GetLoginUser N'nobody@example.com';
+GO
+
+PRINT '=== P14 sp_UpdateEvent ===';
+DECLARE @Organizer INT, @Genre INT, @Event INT;
+SELECT TOP (1) @Organizer = o.UserID FROM dbo.ORGANIZER o JOIN dbo.APP_USER u ON u.UserID = o.UserID
+WHERE o.VerificationStatus = N'Verified' AND u.AccountStatus = N'Active' ORDER BY o.UserID;
+SELECT TOP (1) @Genre = GenreID FROM dbo.EVENT_GENRE ORDER BY GenreID;
+EXEC dbo.sp_CreateEvent @Organizer, @Genre, N'Bahar Oda Konseri', N'Yaylı çalgılar dinletisi', 90, 300.00, @Event OUTPUT;
+SELECT EventName, Duration, BasePrice FROM dbo.[EVENT] WHERE EventID = @Event;
+EXEC dbo.sp_UpdateEvent @Organizer, @Event, @Genre, N'Bahar Oda Konseri (Yeni Program)', N'Yaylı çalgılar ve piyano', 100, 350.00;
+SELECT EventName, Duration, BasePrice FROM dbo.[EVENT] WHERE EventID = @Event;
+BEGIN TRY
+    EXEC dbo.sp_UpdateEvent @Organizer, @Event, @Genre, N'Bahar', N'Metin', 0, 350.00;
+    THROW 51200, N'P14 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50304 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT EventName, Duration, BasePrice FROM dbo.[EVENT] WHERE EventID = @Event;
+
+PRINT '=== P15 sp_DeleteEvent ===';
+DECLARE @Published INT = (SELECT TOP (1) EventID FROM dbo.[EVENT] WHERE EventStatus = N'Published' ORDER BY EventID);
+BEGIN TRY
+    EXEC dbo.sp_DeleteEvent 1, @Published;
+    THROW 51200, N'P15 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50313 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT EventID, EventStatus FROM dbo.[EVENT] WHERE EventID IN (@Published, @Event);
+EXEC dbo.sp_DeleteEvent @Organizer, @Event;
+SELECT COUNT(*) AS DeletedEventRows FROM dbo.[EVENT] WHERE EventID = @Event;
+GO
+
+PRINT '=== P16 sp_CreateVenue ===';
+DECLARE @Manager INT, @Venue INT, @Hall INT, @UsedHall INT, @UsedVenue INT;
+SELECT TOP (1) @Manager = m.UserID FROM dbo.VENUE_MANAGER m JOIN dbo.APP_USER u ON u.UserID = m.UserID
+WHERE u.AccountStatus = N'Active' ORDER BY m.UserID;
+SELECT TOP (1) @UsedHall = s.HallID, @UsedVenue = h.VenueID
+FROM dbo.SEAT s JOIN dbo.HALL h ON h.HallID = s.HallID ORDER BY s.HallID;
+EXEC dbo.sp_CreateVenue 1, @Manager, N'Sahil Kültür Merkezi', N'Rıhtım Caddesi 12', N'Kadıköy', N'İstanbul', N'34710', N'+902165550101', @Venue OUTPUT;
+SELECT VenueName, City, VenueStatus FROM dbo.VENUE WHERE VenueID = @Venue;
+BEGIN TRY
+    EXEC dbo.sp_CreateVenue @Manager, @Manager, N'A', N'B', N'C', N'D', N'E', N'F', @Venue OUTPUT;
+    THROW 51200, N'P16 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50321 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+
+PRINT '=== P17 sp_UpdateVenue ===';
+EXEC dbo.sp_UpdateVenue @Manager, @Venue, N'Sahil Sanat Merkezi', N'Rıhtım Caddesi 12', N'Kadıköy', N'İstanbul', N'34710', N'+902165550102', N'Active';
+SELECT VenueName, ContactPhone FROM dbo.VENUE WHERE VenueID = @Venue;
+BEGIN TRY
+    EXEC dbo.sp_UpdateVenue @Manager, @Venue, N'', N'B', N'C', N'D', N'E', N'F', N'Active';
+    THROW 51200, N'P17 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50332 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT VenueName, ContactPhone FROM dbo.VENUE WHERE VenueID = @Venue;
+
+PRINT '=== P19 sp_CreateHall ===';
+EXEC dbo.sp_CreateHall @Manager, @Venue, N'Deniz Salonu', N'Concert', 1, @Hall OUTPUT;
+SELECT HallName, HallType, FloorNumber FROM dbo.HALL WHERE HallID = @Hall;
+BEGIN TRY
+    EXEC dbo.sp_CreateHall @Manager, @Venue, N'', N'Concert', 1, @Hall OUTPUT;
+    THROW 51200, N'P19 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50352 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT COUNT(*) AS HallsInVenue FROM dbo.HALL WHERE VenueID = @Venue;
+SELECT @Hall = HallID FROM dbo.HALL WHERE VenueID = @Venue;
+
+PRINT '=== P20 sp_UpdateHall ===';
+EXEC dbo.sp_UpdateHall @Manager, @Hall, N'Deniz Sahnesi', N'Multipurpose', 2, N'Active';
+SELECT HallName, HallType, FloorNumber FROM dbo.HALL WHERE HallID = @Hall;
+BEGIN TRY
+    EXEC dbo.sp_UpdateHall @Manager, @Hall, N'', N'Concert', 1, N'Active';
+    THROW 51200, N'P20 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50363 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT HallName, HallType, FloorNumber FROM dbo.HALL WHERE HallID = @Hall;
+
+PRINT '=== P18 sp_DeleteVenue ===';
+BEGIN TRY
+    EXEC dbo.sp_DeleteVenue 1, @Venue;
+    THROW 51200, N'P18 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50342 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT COUNT(*) AS VenueRows FROM dbo.VENUE WHERE VenueID = @Venue;
+
+PRINT '=== P21 sp_DeleteHall ===';
+BEGIN TRY
+    EXEC dbo.sp_DeleteHall 1, @UsedHall;
+    THROW 51200, N'P21 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50373 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT COUNT(*) AS UsedHallRows FROM dbo.HALL WHERE HallID = @UsedHall;
+EXEC dbo.sp_DeleteHall @Manager, @Hall;
+SELECT COUNT(*) AS DeletedHallRows FROM dbo.HALL WHERE HallID = @Hall;
+EXEC dbo.sp_DeleteVenue 1, @Venue;
+SELECT COUNT(*) AS DeletedVenueRows FROM dbo.VENUE WHERE VenueID = @Venue;
+GO
+
+PRINT '=== P22 sp_CreateSeatCategory ===';
+DECLARE @Category INT, @Used INT = (SELECT TOP (1) CategoryID FROM dbo.SEAT ORDER BY CategoryID);
+EXEC dbo.sp_CreateSeatCategory 1, N'Premium', N'Balkon Ön Sıra', N'Balkonun sahneye en yakın sırası', 1.4000, @Category OUTPUT;
+SELECT CategoryDisplayName, PriceMultiplier FROM dbo.SEAT_CATEGORY WHERE CategoryID = @Category;
+BEGIN TRY
+    EXEC dbo.sp_CreateSeatCategory 1, N'Premium', N'Balkon Ön Sıra', N'Tekrar', 1.2000, @Category OUTPUT;
+    THROW 51200, N'P22 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50383 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT @Category = CategoryID FROM dbo.SEAT_CATEGORY WHERE CategoryName = N'Balkon Ön Sıra';
+
+PRINT '=== P23 sp_UpdateSeatCategory ===';
+EXEC dbo.sp_UpdateSeatCategory 1, @Category, N'Premium', N'Balkon Ön Sıra', N'Güncellenen açıklama', 1.5000;
+SELECT CategoryDescription, PriceMultiplier FROM dbo.SEAT_CATEGORY WHERE CategoryID = @Category;
+BEGIN TRY
+    EXEC dbo.sp_UpdateSeatCategory 1, @Category, N'Premium', N'Balkon Ön Sıra', N'Hata', 0;
+    THROW 51200, N'P23 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50392 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+SELECT CategoryDescription, PriceMultiplier FROM dbo.SEAT_CATEGORY WHERE CategoryID = @Category;
+
+PRINT '=== P24 sp_DeleteSeatCategory ===';
+BEGIN TRY
+    EXEC dbo.sp_DeleteSeatCategory 1, @Used;
+    THROW 51200, N'P24 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50402 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+EXEC dbo.sp_DeleteSeatCategory 1, @Category;
+SELECT COUNT(*) AS DeletedCategoryRows FROM dbo.SEAT_CATEGORY WHERE CategoryID = @Category;
+IF @@TRANCOUNT <> 0 THROW 51201, N'A procedure left a transaction open.', 1;
+GO
+
+PRINT '=== P4 fix: cancelled session and repeated category ===';
+DECLARE @Hall INT, @Event INT, @Organizer INT, @Session INT, @Category INT, @Json NVARCHAR(MAX);
+SELECT TOP (1) @Hall = h.HallID FROM dbo.HALL h JOIN dbo.VENUE v ON v.VenueID = h.VenueID JOIN dbo.SEAT s ON s.HallID = h.HallID
+WHERE h.HallStatus = N'Active' AND v.VenueStatus = N'Active' AND s.SeatStatus = N'Active' ORDER BY h.HallID;
+SELECT TOP (1) @Event = e.EventID, @Organizer = e.OrganizerID FROM dbo.[EVENT] e
+JOIN dbo.ORGANIZER o ON o.UserID = e.OrganizerID JOIN dbo.APP_USER u ON u.UserID = o.UserID
+WHERE e.EventStatus = N'Published' AND o.VerificationStatus = N'Verified' AND u.AccountStatus = N'Active' ORDER BY e.EventID;
+BEGIN TRANSACTION;
+EXEC dbo.sp_CreateEventSession @Organizer, @Event, @Hall, '2033-01-01T18:00:00', '2032-12-01T09:00:00', '2032-12-31T09:00:00', @Session OUTPUT;
+DELETE FROM dbo.EVENT_SESSION WHERE SessionID = @Session;
+EXEC dbo.sp_CreateEventSession @Organizer, @Event, @Hall, '2033-01-01T18:00:00', '2032-12-01T09:00:00', '2032-12-31T09:00:00', @Session OUTPUT;
+SELECT SessionStatus, COUNT(*) AS Sessions FROM dbo.EVENT_SESSION
+WHERE HallID = @Hall AND StartDateTime = '2033-01-01T18:00:00' GROUP BY SessionStatus;
+ROLLBACK TRANSACTION;
+SELECT TOP (1) @Category = CategoryID FROM dbo.SEAT WHERE HallID = @Hall;
+SET @Json = CONCAT(N'[{"CategoryID":', @Category, N',"CategorySalesLimit":1},{"CategoryID":', @Category, N',"CategorySalesLimit":1}]');
+BEGIN TRY
+    EXEC dbo.sp_CreateEventSession @Organizer, @Event, @Hall, '2034-01-01T18:00:00', '2033-12-01T09:00:00', '2033-12-31T09:00:00', @Session OUTPUT, @Json;
+    THROW 51200, N'P4 accepted an invalid call.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50038 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+GO
+
+PRINT '=== V9 vw_EventList ===';
+SELECT TOP (10) * FROM dbo.vw_EventList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_EventList;
+GO
+
+PRINT '=== V10 vw_VenueList ===';
+SELECT TOP (10) * FROM dbo.vw_VenueList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_VenueList;
+GO
+
+PRINT '=== V11 vw_HallList ===';
+SELECT TOP (10) * FROM dbo.vw_HallList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_HallList;
+GO
+
+PRINT '=== V12 vw_SeatCategoryList ===';
+SELECT TOP (10) * FROM dbo.vw_SeatCategoryList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_SeatCategoryList;
+GO
+
+PRINT '=== V13 vw_AuditLog ===';
+SELECT TOP (10) * FROM dbo.vw_AuditLog;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_AuditLog;
+GO
+
+PRINT '=== V14 vw_CustomerTickets ===';
+SELECT TOP (10) * FROM dbo.vw_CustomerTickets;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CustomerTickets;
+GO
+
+PRINT '=== V15 vw_PendingRefunds ===';
+SELECT TOP (10) * FROM dbo.vw_PendingRefunds;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_PendingRefunds;
+GO
+
+PRINT '=== V16 vw_PendingOrganizers ===';
+SELECT TOP (10) * FROM dbo.vw_PendingOrganizers;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_PendingOrganizers;
+GO
+SET NOCOUNT OFF;
+GO
