@@ -1,3 +1,5 @@
+GO
+
 CREATE OR ALTER VIEW dbo.vw_EventSalesRanking
 AS
 SELECT e.EventID,

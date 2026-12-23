@@ -1,3 +1,5 @@
+GO
+
 CREATE OR ALTER FUNCTION dbo.fn_CalculateTicketPrice
 (
     @SessionSeatID INT,
@@ -108,7 +110,7 @@ CREATE OR ALTER FUNCTION dbo.fn_OrganizerRevenue
 )
 RETURNS @Revenue TABLE
 (
-    EventID INT PRIMARY KEY,
+    EventID INT NOT NULL,
     EventName NVARCHAR(150),
     TicketsSold INT,
     GrossRevenue DECIMAL(19,2),
