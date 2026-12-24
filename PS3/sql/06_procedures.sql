@@ -51,7 +51,7 @@ BEGIN
         END;
 
         IF @DateOfBirth IS NULL
-           OR @DateOfBirth > CONVERT(DATE, SYSUTCDATETIME())
+           OR @DateOfBirth > CONVERT(DATE, SYSDATETIME())
         BEGIN
             THROW 50003, N'Invalid date of birth.', 1;
         END;
@@ -339,10 +339,10 @@ BEGIN
         IF @StartDateTime IS NULL
            OR @SalesStartDateTime IS NULL
            OR @SalesEndDateTime IS NULL
-           OR @StartDateTime <= SYSUTCDATETIME()
+           OR @StartDateTime <= SYSDATETIME()
            OR @SalesStartDateTime >= @SalesEndDateTime
            OR @SalesEndDateTime > @StartDateTime
-           OR @SalesEndDateTime <= SYSUTCDATETIME()
+           OR @SalesEndDateTime <= SYSDATETIME()
             THROW 50034, N'Invalid session or sales period.', 1;
 
         SET @EndDateTime = DATEADD(MINUTE, @Duration, @StartDateTime);
@@ -541,7 +541,7 @@ BEGIN
         )
             THROW 50044, N'The requested seats exceed the remaining category limit.', 1;
 
-        SET @Now = SYSUTCDATETIME();
+        SET @Now = SYSDATETIME();
 
         IF EXISTS (
             SELECT 1 FROM @Seats s
@@ -601,7 +601,7 @@ BEGIN
         JOIN @Seats s ON s.SessionSeatID = ss.SessionSeatID
         WHERE ss.AvailabilityStatus = N'Available';
 
-        IF @@ROWCOUNT <> @SeatCount OR @Expires <= SYSUTCDATETIME()
+        IF @@ROWCOUNT <> @SeatCount OR @Expires <= SYSDATETIME()
             THROW 50048, N'The requested hold could not be completed.', 1;
 
         COMMIT TRANSACTION;
@@ -667,7 +667,7 @@ BEGIN
         )
             THROW 50053, N'The held tickets or their prices are inconsistent.', 1;
 
-        SET @Now = SYSUTCDATETIME();
+        SET @Now = SYSDATETIME();
         IF @Now >= @Expires
             THROW 50054, N'The reservation has expired.', 1;
 
@@ -725,7 +725,7 @@ BEGIN
     SET XACT_ABORT ON;
     SET @ExpiredCount = 0;
 
-    DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Count INT, @TicketCount INT;
+    DECLARE @Now DATETIME2(0) = SYSDATETIME(), @Count INT, @TicketCount INT;
     DECLARE @Expired TABLE (ReservationID INT PRIMARY KEY);
     DECLARE @Released TABLE (SessionSeatID INT PRIMARY KEY);
 
@@ -821,7 +821,7 @@ BEGIN
           AND t.TicketStatus = N'Issued' AND r.ReservationStatus = N'Confirmed'
           AND p.PaymentStatus IN (N'Completed', N'PartiallyRefunded');
 
-        IF @Balance IS NULL OR @Start <= SYSUTCDATETIME()
+        IF @Balance IS NULL OR @Start <= SYSDATETIME()
             THROW 50072, N'No eligible paid ticket was found for this customer.', 1;
 
         IF EXISTS (
@@ -840,7 +840,7 @@ BEGIN
 
         INSERT INTO dbo.REFUND
             (TicketID, RequestDateTime, RefundAmount, RefundReason, RefundStatus)
-        VALUES (@TicketID, SYSUTCDATETIME(), @RefundAmount, TRIM(@RefundReason), N'Pending');
+        VALUES (@TicketID, SYSDATETIME(), @RefundAmount, TRIM(@RefundReason), N'Pending');
 
         SET @NewID = CONVERT(INT, SCOPE_IDENTITY());
         COMMIT TRANSACTION;
@@ -914,7 +914,7 @@ BEGIN
         END
         ELSE
         BEGIN
-            SET @Now = SYSUTCDATETIME();
+            SET @Now = SYSDATETIME();
             IF @Paid IS NULL OR @TicketPrice IS NULL OR @SessionStart <= @Now
                 THROW 50084, N'The payment or ticket is no longer refundable.', 1;
 
@@ -1010,7 +1010,7 @@ BEGIN
         IF NULLIF(TRIM(@PackageName), N'') IS NULL OR NULLIF(TRIM(@PackageDescription), N'') IS NULL
            OR @DiscountRate IS NULL OR @DiscountRate < 0 OR @DiscountRate >= 100
            OR @SalesStartDateTime IS NULL OR @SalesEndDateTime IS NULL
-           OR @SalesStartDateTime >= @SalesEndDateTime OR @SalesEndDateTime <= SYSUTCDATETIME()
+           OR @SalesStartDateTime >= @SalesEndDateTime OR @SalesEndDateTime <= SYSDATETIME()
             THROW 50092, N'Invalid package details, sales period or discount.', 1;
 
         IF ISNULL(ISJSON(@SessionIDs), 0) = 0 OR LEFT(LTRIM(@SessionIDs), 1) <> N'['
@@ -1057,7 +1057,7 @@ BEGIN
         SET @NewID = CONVERT(INT, SCOPE_IDENTITY());
 
         INSERT INTO dbo.PACKAGE_EVENT (PackageID, SessionID, AddedDateTime, DisplayOrder)
-        SELECT @NewID, SessionID, SYSUTCDATETIME(), DisplayOrder FROM @Sessions;
+        SELECT @NewID, SessionID, SYSDATETIME(), DisplayOrder FROM @Sessions;
 
         UPDATE dbo.TICKET_PACKAGE SET PackageStatus = N'Active' WHERE PackageID = @NewID;
 
@@ -1113,7 +1113,7 @@ BEGIN
         JOIN dbo.[EVENT] e ON e.EventID = es.EventID
         WHERE c.OrganizerID = @OrganizerID AND e.OrganizerID = @OrganizerID
           AND c.CommissionStatus = N'Pending' AND es.SessionStatus = N'Completed'
-          AND es.EndDateTime <= SYSUTCDATETIME() AND t.TicketStatus IN (N'Used', N'Issued')
+          AND es.EndDateTime <= SYSDATETIME() AND t.TicketStatus IN (N'Used', N'Issued')
           AND p.PaymentStatus IN (N'Completed', N'PartiallyRefunded')
           AND NOT EXISTS (
               SELECT 1 FROM dbo.REFUND f WITH (HOLDLOCK)
@@ -1172,7 +1172,7 @@ BEGIN
        OR @EventType NOT IN (N'Concert', N'Theater')
         THROW 50113, N'Invalid date range, maximum price or event type.', 1;
 
-    DECLARE @Now DATETIME2(0) = SYSUTCDATETIME();
+    DECLARE @Now DATETIME2(0) = SYSDATETIME();
     DECLARE @Skip BIGINT = (CONVERT(BIGINT, @PageNumber) - 1) * @PageSize;
 
     SET @Keyword = NULLIF(TRIM(@Keyword), N'');

@@ -17,7 +17,7 @@ erDiagram
         nvarchar(50) LastName "NN"
         nvarchar(254) Email UK "NN"
         nvarchar(255) PasswordHash "NN; encoded password hash"
-        datetime2(0) RegistrationDate "NN; DEFAULT current UTC time"
+        datetime2(0) RegistrationDate "NN; DEFAULT current local time"
         nvarchar(12) AccountStatus "NN; CHECK Active/Inactive/Suspended"
         nvarchar(20) UserRole "NN; CHECK Customer/Organizer/Admin/VenueManager"
     }
@@ -144,7 +144,7 @@ erDiagram
         int SessionID FK "NN; EVENT_SESSION.SessionID; composite UK"
         int SeatID FK "NN; SEAT.SeatID (alternate key); composite UK (SessionID, SeatID)"
         nvarchar(12) AvailabilityStatus "NN; CHECK Available/Reserved/Sold/Blocked"
-        datetime2(0) LastUpdatedDateTime "NN; DEFAULT current UTC time"
+        datetime2(0) LastUpdatedDateTime "NN; DEFAULT current local time"
     }
 
     RESERVATION {
@@ -239,7 +239,7 @@ erDiagram
         nvarchar OldValues "NVARCHAR(MAX); NULL; JSON snapshot"
         nvarchar NewValues "NVARCHAR(MAX); NULL; JSON snapshot"
         nvarchar(128) ChangedBy "NN; database actor"
-        datetime2(0) ChangedAt "NN; DEFAULT current UTC time"
+        datetime2(0) ChangedAt "NN; DEFAULT current local time"
     }
 
     APP_USER ||--o| CUSTOMER : "IsCustomer"
