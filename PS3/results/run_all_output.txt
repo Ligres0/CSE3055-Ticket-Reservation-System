@@ -1,0 +1,876 @@
+##### CSE3055 PS3 run started: 2026-12-24 22:14:52 | server 276132a5a777 | 16.0.4315.2
+##### 01_create_database
+Changed database context to 'master'.
+Changed database context to 'CSE3055_150123003'.
+##### 02_tables
+##### 03_data
+
+(200 rows affected)
+
+(50 rows affected)
+
+(50 rows affected)
+
+(50 rows affected)
+
+(50 rows affected)
+
+(200 rows affected)
+
+(50 rows affected)
+
+(50 rows affected)
+
+(16 rows affected)
+
+(200 rows affected)
+
+(200 rows affected)
+
+(100 rows affected)
+
+(16 rows affected)
+
+(50 rows affected)
+
+(50 rows affected)
+
+(100 rows affected)
+
+(200 rows affected)
+
+(50 rows affected)
+
+(200 rows affected)
+
+(20 rows affected)
+
+(50 rows affected)
+
+(100 rows affected)
+
+(200 rows affected)
+
+(30 rows affected)
+
+(200 rows affected)
+
+(10 rows affected)
+
+(12 rows affected)
+
+(50 rows affected)
+
+(220 rows affected)
+##### 04_functions
+##### 05_views
+##### 06_procedures
+##### 07_triggers
+##### 08_indexes
+##### 09_security
+##### 10_tests
+=== P1 sp_RegisterCustomer ===
+CustomersBefore
+---------------
+50
+ReturnCode|UserID|Email|ReferrerCustomerID|PhoneNumber
+----------|------|-----|------------------|-----------
+0|201|derya.duman@example.com|151|+905551402035
+EXPECTED ERROR: Referring customer does not exist.
+UsersLeftByFailedRegistration
+-----------------------------
+0
+=== P2 sp_VerifyOrganizer ===
+UserID|VerificationStatus
+------|------------------
+136|Pending
+VerificationStatus|VerifiedByAdminID
+------------------|-----------------
+Verified|1
+EXPECTED ERROR: No active pending organizer was found.
+VerificationStatus|VerifiedByAdminID
+------------------|-----------------
+Verified|1
+=== P3 sp_CreateEvent ===
+EventsBefore
+------------
+0
+EventID|EventName|EventStatus
+-------|---------|-----------
+51|Kıyı Akustik Akşamı|Draft
+EXPECTED ERROR: Invalid duration or base price.
+EventsAfterFailure
+------------------
+1
+=== P4 sp_CreateEventSession ===
+SessionsBefore
+--------------
+0
+EventStatus|SessionID|StartDateTime|EndDateTime|SeatCount|SalesLimit
+-----------|---------|-------------|-----------|---------|----------
+Published|51|2027-02-22 22:14:59|2027-02-22 23:44:59|5|4
+Published|52|2027-02-24 22:14:59|2027-02-24 23:44:59|10|10
+EXPECTED ERROR: The hall is already occupied during this period.
+SessionsAfterFailure
+--------------------
+2
+=== P5 sp_CreateReservation ===
+SessionSeatID|AvailabilityStatus
+-------------|------------------
+251|Available
+252|Available
+253|Available
+ReturnCode|ReservationID|AgreedTotal|SessionSeatID|TicketStatus|TicketPrice
+----------|-------------|-----------|-------------|------------|-----------
+0|221|1000.00|251|Reserved|500.00
+0|221|1000.00|252|Reserved|500.00
+EXPECTED ERROR: One or more selected seats are unavailable.
+EXPECTED ERROR: The requested seats exceed the remaining category limit.
+SessionSeatID|AvailabilityStatus
+-------------|------------------
+251|Reserved
+252|Reserved
+253|Available
+=== P6 sp_CompletePayment ===
+ReservationID|ReservationStatus|TotalAmount
+-------------|-----------------|-----------
+221|Pending|1000.00
+EXPECTED ERROR: Invalid amount, payment method or reference.
+ReservationStatus|PaymentID
+-----------------|---------
+Pending|NULL
+ReservationStatus|PaymentID|PaymentAmount|TicketCode|TicketStatus|AvailabilityStatus|CommissionStatus
+-----------------|---------|-------------|----------|------------|------------------|----------------
+Confirmed|211|1000.00|TKT-D26651A0-FB66-4FBF-B8F3-044AA0B155D6|Issued|Sold|Pending
+Confirmed|211|1000.00|TKT-657D2B14-C9E3-403E-A420-BD7B6B3F1F77|Issued|Sold|Pending
+=== P7 sp_ExpireReservations ===
+ReservationStatus|ReservationsBefore
+-----------------|------------------
+Confirmed|211
+Expired|5
+Pending|5
+ExpiredNow
+----------
+5
+ReservationStatus|TicketStatus|AvailabilityStatus|ReleasedTickets
+-----------------|------------|------------------|---------------
+Expired|Cancelled|Available|10
+EXPECTED ERROR: Batch size must be between 1 and 5000.
+ReservationStatus|ReservationsAfterFailure
+-----------------|------------------------
+Confirmed|211
+Expired|10
+=== P8 sp_RequestRefund ===
+RequestsBefore
+--------------
+0
+RefundID|RefundAmount|RefundStatus
+--------|------------|------------
+13|500.00|Pending
+EXPECTED ERROR: This ticket already has an open refund request.
+RequestsAfterFailure
+--------------------
+1
+=== P9 sp_ProcessRefund ===
+RefundStatus|RefundAmount
+------------|------------
+Pending|500.00
+TicketID|TicketStatus|CommissionStatus|AvailabilityStatus|PaymentStatus
+--------|------------|----------------|------------------|-------------
+231|Refunded|Cancelled|Available|PartiallyRefunded
+232|Issued|Pending|Sold|PartiallyRefunded
+EXPECTED ERROR: This request is missing or has already been processed.
+RefundStatus|RefundAmount|ApprovedByAdminID
+------------|------------|-----------------
+Completed|500.00|1
+=== P10 sp_CreateTicketPackage ===
+PackagesBefore
+--------------
+0
+PackageID|DiscountRate|PackageStatus|SessionID|DisplayOrder
+---------|------------|-------------|---------|------------
+51|10.00|Active|51|1
+51|10.00|Active|52|2
+EXPECTED ERROR: A package needs at least two distinct sessions.
+PackagesAfterFailure
+--------------------
+1
+DiscountedTotal|PackageID|SessionSeatID|TicketPrice
+---------------|---------|-------------|-----------
+648.00|51|254|324.00
+648.00|51|259|324.00
+=== P11 sp_SettleCommissions ===
+TicketID|CommissionStatus|SettledByAdminID
+--------|----------------|----------------
+1|Pending|NULL
+2|Pending|NULL
+SettledCount|TotalCommission
+------------|---------------
+2|126.00
+TicketID|CommissionStatus|SettledByAdminID
+--------|----------------|----------------
+1|Settled|1
+2|Settled|1
+EXPECTED ERROR: Commission rate must be between 0 and 100.
+TicketID|CommissionRate|CommissionStatus
+--------|--------------|----------------
+1|9.00|Settled
+2|9.00|Settled
+=== P12 sp_SearchEventSessions ===
+SessionID|EventID|EventName|EventType|GenreName|City|VenueName|HallName|StartDateTime|EndDateTime|LowestPrice|TotalMatches
+---------|-------|---------|---------|---------|----|---------|--------|-------------|-----------|-----------|------------
+52|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-24 22:14:59|2027-02-24 23:44:59|170.00|2
+SessionID|EventID|EventName|EventType|GenreName|City|VenueName|HallName|StartDateTime|EndDateTime|LowestPrice|TotalMatches
+---------|-------|---------|---------|---------|----|---------|--------|-------------|-----------|-----------|------------
+51|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-22 22:14:59|2027-02-22 23:44:59|360.00|2
+EXPECTED ERROR: Invalid page number or page size.
+=== T1 trg_Payment_Audit ===
+PaymentID|PaymentMethod
+---------|-------------
+1|DebitCard
+2|BankTransfer
+AuditRowsBefore
+---------------
+1
+PaymentID|PaymentMethod
+---------|-------------
+1|BankTransfer
+2|CreditCard
+RecordKey|OperationType|OldValues|NewValues|ChangedBy|ChangedAt
+---------|-------------|---------|---------|---------|---------
+211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|dbo|2026-12-24 22:15:00
+2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-24 22:15:01
+1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-24 22:15:01
+2|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|NULL|dbo|2026-12-24 22:15:01
+1|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|NULL|dbo|2026-12-24 22:15:01
+AuditRowsAfter
+--------------
+3
+=== T2 trg_EventSession_NoOverlap ===
+SessionsBefore
+--------------
+3
+SessionsAfter
+-------------
+5
+EXPECTED ERROR: BR-13: Sessions in the same hall cannot overlap.
+=== T3 trg_SessionSeat_SameHall ===
+SessionSeatsBefore
+------------------
+0
+SessionSeatsAfter
+-----------------
+2
+EXPECTED ERROR: BR-22: The seat does not belong to the hall of this session.
+=== T4 trg_Ticket_ReservationTotal ===
+TotalBefore
+-----------
+.00
+TotalAfterInsert
+----------------
+500.00
+TotalAfterDelete
+----------------
+.00
+=== T5 trg_EventSession_SoftDelete ===
+SessionID|SessionStatus
+---------|-------------
+58|Scheduled
+59|Scheduled
+SessionID|SessionStatus
+---------|-------------
+58|Cancelled
+59|Cancelled
+EXPECTED ERROR: A session with active tickets cannot be deleted.
+=== P13 sp_GetLoginUser ===
+UserID|FirstName|LastName|UserRole|PasswordHash
+------|---------|--------|--------|------------
+1|Deniz|Aydın|Admin|pbkdf2_sha256$600000$euP+vet8pHgJ9WtGVu8pZA==$zMzO8FdZPjWRg69cL9385zmy8Yi7ikFaHjgfxap1oIE=
+UserID|FirstName|LastName|UserRole|PasswordHash
+------|---------|--------|--------|------------
+=== P14 sp_UpdateEvent ===
+EventName|Duration|BasePrice
+---------|--------|---------
+Bahar Oda Konseri|90|300.00
+EventName|Duration|BasePrice
+---------|--------|---------
+Bahar Oda Konseri (Yeni Program)|100|350.00
+EXPECTED ERROR: Invalid event details.
+EventName|Duration|BasePrice
+---------|--------|---------
+Bahar Oda Konseri (Yeni Program)|100|350.00
+=== P15 sp_DeleteEvent ===
+EXPECTED ERROR: Only a draft event without sessions can be deleted.
+EventID|EventStatus
+-------|-----------
+11|Published
+52|Draft
+DeletedEventRows
+----------------
+0
+=== P16 sp_CreateVenue ===
+VenueName|City|VenueStatus
+---------|----|-----------
+Sahil Kültür Merkezi|İstanbul|Active
+EXPECTED ERROR: An active administrator is required.
+=== P17 sp_UpdateVenue ===
+VenueName|ContactPhone
+---------|------------
+Sahil Sanat Merkezi|+902165550102
+EXPECTED ERROR: All venue fields are required.
+VenueName|ContactPhone
+---------|------------
+Sahil Sanat Merkezi|+902165550102
+=== P19 sp_CreateHall ===
+HallName|HallType|FloorNumber
+--------|--------|-----------
+Deniz Salonu|Concert|1
+EXPECTED ERROR: A venue, hall name and floor number are required.
+HallsInVenue
+------------
+1
+=== P20 sp_UpdateHall ===
+HallName|HallType|FloorNumber
+--------|--------|-----------
+Deniz Sahnesi|Multipurpose|2
+EXPECTED ERROR: A hall name and floor number are required.
+HallName|HallType|FloorNumber
+--------|--------|-----------
+Deniz Sahnesi|Multipurpose|2
+=== P18 sp_DeleteVenue ===
+EXPECTED ERROR: A venue that has halls cannot be deleted.
+VenueRows
+---------
+1
+=== P21 sp_DeleteHall ===
+EXPECTED ERROR: A hall with seats or sessions cannot be deleted.
+UsedHallRows
+------------
+1
+DeletedHallRows
+---------------
+0
+DeletedVenueRows
+----------------
+0
+=== P22 sp_CreateSeatCategory ===
+CategoryDisplayName|PriceMultiplier
+-------------------|---------------
+Premium: Balkon Ön Sıra|1.4000
+EXPECTED ERROR: This category already exists.
+=== P23 sp_UpdateSeatCategory ===
+CategoryDescription|PriceMultiplier
+-------------------|---------------
+Güncellenen açıklama|1.5000
+EXPECTED ERROR: A name, description and positive price multiplier are required.
+CategoryDescription|PriceMultiplier
+-------------------|---------------
+Güncellenen açıklama|1.5000
+=== P24 sp_DeleteSeatCategory ===
+EXPECTED ERROR: A category that is in use cannot be deleted.
+DeletedCategoryRows
+-------------------
+0
+=== P4 fix: cancelled session and repeated category ===
+SessionStatus|Sessions
+-------------|--------
+Cancelled|1
+Scheduled|1
+EXPECTED ERROR: Each seat category can be listed only once.
+=== V9 vw_EventList ===
+EventID|OrganizerID|OrganizationName|GenreID|GenreName|EventType|EventName|EventDescription|Duration|BasePrice|EventStatus|SessionCount
+-------|-----------|----------------|-------|---------|---------|---------|----------------|--------|---------|-----------|------------
+1|101|Işık Sanat Organizasyon İstanbul Kültür|1|Rock|Concert|Oda Rock Akşamı - Moda Işık Oda Sahnesi|İstanbul şehrinde küçük izleyici grubuna yönelik oturmalı Rock gösterimi.|60|280.00|Completed|1
+2|101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop|Concert|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|İstanbul şehrinde küçük izleyici grubuna yönelik oturmalı Pop gösterimi.|75|380.00|Completed|1
+3|102|Ritim Sanat Organizasyon İstanbul Kültür|3|Jazz|Concert|Caz Buluşması - Bahçelievler Ritim Oda Sahnesi|Ankara şehrinde küçük izleyici grubuna yönelik oturmalı Jazz gösterimi.|90|180.00|Completed|1
+4|102|Ritim Sanat Organizasyon İstanbul Kültür|4|Classical|Concert|Yaylılar Resitali - Bahçelievler Ritim Stüdyo Sahnesi|Ankara şehrinde küçük izleyici grubuna yönelik oturmalı Classical gösterimi.|60|280.00|Completed|1
+5|103|Mavi Sanat Organizasyon Ankara Kültür|5|Electronic|Concert|Elektronik Sesler - Güzelyalı Mavi Oda Sahnesi|İzmir şehrinde küçük izleyici grubuna yönelik oturmalı Electronic gösterimi.|75|380.00|Completed|1
+6|103|Mavi Sanat Organizasyon Ankara Kültür|6|Folk|Concert|Anadolu Ezgileri - Güzelyalı Mavi Stüdyo Sahnesi|İzmir şehrinde küçük izleyici grubuna yönelik oturmalı Folk gösterimi.|90|180.00|Completed|1
+7|104|Ada Sanat Organizasyon İzmir Kültür|7|Acoustic|Concert|Akustik Gitar - Görükle Ada Oda Sahnesi|Bursa şehrinde küçük izleyici grubuna yönelik oturmalı Acoustic gösterimi.|60|280.00|Completed|1
+8|104|Ada Sanat Organizasyon İzmir Kültür|8|Hip-Hop|Concert|Ritim Sözcükleri - Görükle Ada Stüdyo Sahnesi|Bursa şehrinde küçük izleyici grubuna yönelik oturmalı Hip-Hop gösterimi.|75|380.00|Completed|1
+9|105|Sedir Sanat Organizasyon Bursa Kültür|9|Drama|Theater|Bir Yol Hikâyesi - Şirinyalı Sedir Oda Sahnesi|Antalya şehrinde küçük izleyici grubuna yönelik oturmalı Drama gösterimi.|90|180.00|Completed|1
+10|105|Sedir Sanat Organizasyon Bursa Kültür|10|Comedy|Theater|Yanlış Kapı - Şirinyalı Sedir Stüdyo Sahnesi|Antalya şehrinde küçük izleyici grubuna yönelik oturmalı Comedy gösterimi.|60|280.00|Completed|1
+TotalRows
+---------
+51
+=== V10 vw_VenueList ===
+VenueID|VenueManagerID|ManagerName|VenueName|Street|District|City|PostalCode|ContactPhone|VenueStatus|HallCount
+-------|--------------|-----------|---------|------|--------|----|----------|------------|-----------|---------
+1|51|Bora Çelik|Moda Işık Oda Sahnesi|Kültür Sokak No: 11|Kadıköy|İstanbul|34710|+905550102001|Active|1
+2|52|Seda Erdem|Moda Işık Stüdyo Sahnesi|Kültür Sokak No: 12|Kadıköy|İstanbul|34710|+905550102002|Active|1
+3|53|Ayşe Yıldız|Bahçelievler Ritim Oda Sahnesi|Kültür Sokak No: 13|Çankaya|Ankara|06510|+905550102003|Active|1
+4|54|Burak Taş|Bahçelievler Ritim Stüdyo Sahnesi|Kültür Sokak No: 14|Çankaya|Ankara|06510|+905550102004|Active|1
+5|55|Merve Polat|Güzelyalı Mavi Oda Sahnesi|Kültür Sokak No: 15|Konak|İzmir|35250|+905550102005|Active|1
+6|56|Tolga Ünal|Güzelyalı Mavi Stüdyo Sahnesi|Kültür Sokak No: 16|Konak|İzmir|35250|+905550102006|Active|1
+7|57|Pelin Atalay|Görükle Ada Oda Sahnesi|Kültür Sokak No: 17|Nilüfer|Bursa|16140|+905550102007|Active|1
+8|58|Gökçe Ekinci|Görükle Ada Stüdyo Sahnesi|Kültür Sokak No: 18|Nilüfer|Bursa|16140|+905550102008|Active|1
+9|59|Serkan Yılmaz|Şirinyalı Sedir Oda Sahnesi|Kültür Sokak No: 19|Muratpaşa|Antalya|07160|+905550102009|Active|1
+10|60|Aylin Şahin|Şirinyalı Sedir Stüdyo Sahnesi|Kültür Sokak No: 20|Muratpaşa|Antalya|07160|+905550102010|Active|1
+TotalRows
+---------
+50
+=== V11 vw_HallList ===
+HallID|VenueID|VenueName|VenueManagerID|HallName|HallType|FloorNumber|HallStatus|Capacity
+------|-------|---------|--------------|--------|--------|-----------|----------|--------
+1|1|Moda Işık Oda Sahnesi|51|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+2|2|Moda Işık Stüdyo Sahnesi|52|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+3|3|Bahçelievler Ritim Oda Sahnesi|53|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+4|4|Bahçelievler Ritim Stüdyo Sahnesi|54|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+5|5|Güzelyalı Mavi Oda Sahnesi|55|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+6|6|Güzelyalı Mavi Stüdyo Sahnesi|56|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+7|7|Görükle Ada Oda Sahnesi|57|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+8|8|Görükle Ada Stüdyo Sahnesi|58|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+9|9|Şirinyalı Sedir Oda Sahnesi|59|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+10|10|Şirinyalı Sedir Stüdyo Sahnesi|60|Oturmalı Oda Sahnesi|Multipurpose|0|Active|10
+TotalRows
+---------
+50
+=== V12 vw_SeatCategoryList ===
+CategoryID|CategoryTier|CategoryName|CategoryDescription|PriceMultiplier|SeatCount
+----------|------------|------------|-------------------|---------------|---------
+1|VIP|Front Center|Ön sırada merkez bölüm|2.5000|39
+2|VIP|Front Left Section|Ön sırada sol bölüm|2.3000|39
+3|VIP|Front Right Section|Ön sırada sağ bölüm|2.8000|36
+4|VIP|Front Direct View|Ön sırada doğrudan sahne görüşü|2.0000|36
+5|Premium|Front Aisle|Ön sırada koridor tarafı|1.8000|26
+6|Premium|Front Side|Ön sırada yan bölüm|1.6000|26
+7|Premium|Front Corner|Ön sırada köşe bölüm|1.5000|24
+8|Premium|Front Angled View|Ön sırada açılı sahne görüşü|1.7000|24
+9|Standard|Second Row Center|İkinci sırada merkez bölüm|1.2000|39
+10|Standard|Second Row Left|İkinci sırada sol bölüm|1.1000|39
+TotalRows
+---------
+16
+=== V13 vw_AuditLog ===
+AuditID|TableName|RecordKey|OperationType|OldValues|NewValues|ChangedBy|ChangedAt
+-------|---------|---------|-------------|---------|---------|---------|---------
+1|PAYMENT|211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|dbo|2026-12-24 22:15:00
+2|PAYMENT|2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-24 22:15:01
+3|PAYMENT|1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-24 22:15:01
+TotalRows
+---------
+3
+=== V14 vw_CustomerTickets ===
+CustomerID|ReservationID|ReservationStatus|ExpirationDateTime|TotalAmount|TicketID|TicketCode|TicketStatus|TicketPrice|EventName|StartDateTime|VenueName|HallName|SeatLabel
+----------|-------------|-----------------|------------------|-----------|--------|----------|------------|-----------|---------|-------------|---------|--------|---------
+154|1|Confirmed|2026-10-19 20:16:00|700.00|1|BIL-00001|Used|700.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S1
+161|2|Confirmed|2026-10-20 20:16:00|700.00|2|BIL-00002|Used|700.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S2
+168|3|Confirmed|2026-10-21 20:16:00|700.00|3|BIL-00003|Used|700.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S3
+175|4|Confirmed|2026-10-22 20:16:00|504.00|4|BIL-00004|Used|504.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
+151|201|Confirmed|2026-10-26 20:15:00|670.65|201|BIL-00201|Used|428.40|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S5
+201|221|Confirmed|2026-12-24 22:29:59|1000.00|231|TKT-D26651A0-FB66-4FBF-B8F3-044AA0B155D6|Refunded|500.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S1
+201|221|Confirmed|2026-12-24 22:29:59|1000.00|232|TKT-657D2B14-C9E3-403E-A420-BD7B6B3F1F77|Issued|500.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S2
+201|222|Pending|2026-12-24 22:30:01|648.00|233|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
+201|222|Pending|2026-12-24 22:30:01|648.00|234|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-24 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
+157|5|Confirmed|2026-10-20 20:17:00|418.00|5|BIL-00005|Used|418.00|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|2026-12-02 19:00:00|Moda Işık Stüdyo Sahnesi|Oturmalı Oda Sahnesi|H2-S6
+TotalRows
+---------
+234
+=== V15 vw_PendingRefunds ===
+RefundID|TicketID|RequestDateTime|RefundAmount|RefundReason|CustomerID|CustomerName|EventName|StartDateTime
+--------|--------|---------------|------------|------------|----------|------------|---------|-------------
+9|69|2026-12-07 20:06:00|418.00|Program değişikliği|155|Kerem Sarı|Pop Akustik Dinleti - Reşatbey Yelken Stüdyo Sahnesi|2027-01-17 19:00:00
+10|73|2026-12-07 20:07:00|504.00|Katılım planı değişikliği|158|Aslı Uçar|Caz Buluşması - Güvenevler Armoni Oda Sahnesi|2027-01-17 19:00:00
+TotalRows
+---------
+2
+=== V16 vw_PendingOrganizers ===
+OrganizerID|OrganizationName|TaxNumber|BusinessCity|FirstName|LastName|Email|RegistrationDate
+-----------|----------------|---------|------------|---------|--------|-----|----------------
+137|Pera Sanat Organizasyon Eskişehir Sahne|9200000037|Eskişehir|Eren|Taş|organizer.137@example.com|2024-05-17 13:00:00
+138|Kıyı Sanat Organizasyon Kocaeli Sahne|9200000038|Kocaeli|Naz|Polat|organizer.138@example.com|2024-05-18 14:00:00
+139|Yelken Sanat Organizasyon Samsun Sahne|9200000039|Samsun|Onur|Ünal|organizer.139@example.com|2024-05-19 15:00:00
+140|Armoni Sanat Organizasyon Adana Sahne|9200000040|Adana|Zeynep|Atalay|organizer.140@example.com|2024-05-20 09:00:00
+141|Kuzey Sanat Organizasyon Mersin Sahne|9200000041|Mersin|Bora|Ekinci|organizer.141@example.com|2024-05-21 10:00:00
+142|Mercek Sanat Organizasyon Çanakkale Sahne|9200000042|Çanakkale|Seda|Yılmaz|organizer.142@example.com|2024-05-22 11:00:00
+143|Günışığı Sanat Organizasyon Muğla Sahne|9200000043|Muğla|Ayşe|Şahin|organizer.143@example.com|2024-05-23 12:00:00
+144|Perde Sanat Organizasyon Tekirdağ Sahne|9200000044|Tekirdağ|Burak|Çelik|organizer.144@example.com|2024-05-24 13:00:00
+145|Akort Sanat Organizasyon Balıkesir Sahne|9200000045|Balıkesir|Merve|Erdem|organizer.145@example.com|2024-05-25 14:00:00
+TotalRows
+---------
+9
+=== I1-I5 index definitions ===
+TableName|IndexName|has_filter
+---------|---------|----------
+EVENT|IX_EVENT_OrganizerID|0
+EVENT_SESSION|IX_EVENT_SESSION_HallID_StartDateTime|0
+RESERVATION|IX_RESERVATION_CustomerID|0
+RESERVATION|IX_RESERVATION_Pending_Expiration|1
+TICKET|IX_TICKET_ReservationID|0
+=== I2 benchmark: customer reservation history ===
+--- BEFORE (index disabled) ---
+ReservationID|ReservationDateTime|ReservationStatus|TotalAmount
+-------------|-------------------|-----------------|-----------
+47|2026-12-04 20:12:00|Confirmed|180.00
+122|2026-12-02 20:01:00|Confirmed|504.00
+172|2026-11-30 20:13:00|Confirmed|570.00
+197|2026-12-01 20:05:00|Confirmed|418.00
+201|2026-10-26 20:00:00|Confirmed|670.65
+Table 'RESERVATION'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+--- AFTER (index rebuilt) ---
+ReservationID|ReservationDateTime|ReservationStatus|TotalAmount
+-------------|-------------------|-----------------|-----------
+47|2026-12-04 20:12:00|Confirmed|180.00
+122|2026-12-02 20:01:00|Confirmed|504.00
+172|2026-11-30 20:13:00|Confirmed|570.00
+197|2026-12-01 20:05:00|Confirmed|418.00
+201|2026-10-26 20:00:00|Confirmed|670.65
+Table 'RESERVATION'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== I3 benchmark: expired pending reservations ===
+--- BEFORE (index disabled) ---
+ReservationID|ExpirationDateTime
+-------------|------------------
+Table 'RESERVATION'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+--- AFTER (index rebuilt) ---
+ReservationID|ExpirationDateTime
+-------------|------------------
+Table 'RESERVATION'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== I4 benchmark: tickets of one reservation ===
+--- BEFORE (index disabled) ---
+TicketID|TicketStatus|TicketPrice
+--------|------------|-----------
+1|Used|700.00
+Table 'TICKET'. Scan count 1, logical reads 5, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+--- AFTER (index rebuilt) ---
+TicketID|TicketStatus|TicketPrice
+--------|------------|-----------
+1|Used|700.00
+Table 'TICKET'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+=== R1 roles and permissions ===
+RoleName|state_desc|permission_name|Permissions
+--------|----------|---------------|-----------
+role_admin|DENY|DELETE|1
+role_admin|DENY|INSERT|1
+role_admin|DENY|SELECT|2
+role_admin|DENY|UPDATE|1
+role_admin|GRANT|EXECUTE|15
+role_admin|GRANT|SELECT|15
+role_customer|DENY|DELETE|1
+role_customer|DENY|INSERT|1
+role_customer|DENY|SELECT|2
+role_customer|DENY|UPDATE|1
+role_customer|GRANT|EXECUTE|5
+role_customer|GRANT|SELECT|4
+role_organizer|DENY|DELETE|1
+role_organizer|DENY|INSERT|1
+role_organizer|DENY|SELECT|2
+role_organizer|DENY|UPDATE|1
+role_organizer|GRANT|EXECUTE|5
+role_organizer|GRANT|SELECT|6
+role_venue_manager|DENY|DELETE|1
+role_venue_manager|DENY|INSERT|1
+role_venue_manager|DENY|SELECT|2
+role_venue_manager|DENY|UPDATE|1
+role_venue_manager|GRANT|EXECUTE|5
+role_venue_manager|GRANT|SELECT|3
+--- demo_admin: allowed: masked customer view ---
+CustomerID|FirstName|LastName|MaskedEmail|AccountStatus|RegistrationDate|PreferredEventType
+----------|---------|--------|-----------|-------------|----------------|------------------
+151|Deniz|Arslan|c***|Active|2024-05-31 13:00:00|Concert
+152|Selin|Koç|c***|Active|2024-06-01 14:00:00|Theater
+153|Mert|Kurt|c***|Active|2024-06-02 15:00:00|Both
+--- demo_admin: denied: account table ---
+EXPECTED ERROR: The SELECT permission was denied on the object 'APP_USER', database 'CSE3055_150123003', schema 'dbo'.
+--- demo_organizer: allowed: event list ---
+EventID|EventName|EventStatus
+-------|---------|-----------
+1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|Completed
+2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|Completed
+3|Caz Buluşması - Bahçelievler Ritim Oda Sahnesi|Completed
+--- demo_organizer: denied: sales ranking (revoked) ---
+EXPECTED ERROR: The SELECT permission was denied on the object 'vw_EventSalesRanking', database 'CSE3055_150123003', schema 'dbo'.
+--- demo_venue_manager: allowed: hall list ---
+HallID|VenueName|HallName
+------|---------|--------
+1|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi
+2|Moda Işık Stüdyo Sahnesi|Oturmalı Oda Sahnesi
+3|Bahçelievler Ritim Oda Sahnesi|Oturmalı Oda Sahnesi
+--- demo_venue_manager: denied: delete a seat category ---
+EXPECTED ERROR: The EXECUTE permission was denied on the object 'sp_DeleteSeatCategory', database 'CSE3055_150123003', schema 'dbo'.
+--- demo_customer: allowed: search sessions through the procedure ---
+SessionID|EventID|EventName|EventType|GenreName|City|VenueName|HallName|StartDateTime|EndDateTime|LowestPrice|TotalMatches
+---------|-------|---------|---------|---------|----|---------|--------|-------------|-----------|-----------|------------
+21|21|Elektronik Sesler - Kemalpaşa Kuzey Oda Sahnesi|Concert|Electronic|Çanakkale|Kemalpaşa Kuzey Oda Sahnesi|Oturmalı Oda Sahnesi|2027-01-08 19:00:00|2027-01-08 20:30:00|684.00|39
+41|41|Bir Yol Hikâyesi - Hoşnudiye Ufuk Oda Sahnesi II|Theater|Drama|Eskişehir|Hoşnudiye Ufuk Oda Sahnesi II|Oturmalı Oda Sahnesi|2027-01-08 19:00:00|2027-01-08 20:15:00|324.00|39
+22|22|Anadolu Ezgileri - Kemalpaşa Kuzey Stüdyo Sahnesi|Concert|Folk|Çanakkale|Kemalpaşa Kuzey Stüdyo Sahnesi|Oturmalı Oda Sahnesi|2027-01-09 19:00:00|2027-01-09 20:00:00|135.00|39
+--- demo_customer: denied: verify an organizer ---
+EXPECTED ERROR: The EXECUTE permission was denied on the object 'sp_VerifyOrganizer', database 'CSE3055_150123003', schema 'dbo'.
+=== F4 fn_CustomerTickets ===
+TicketID|TicketStatus|EventName|SeatLabel
+--------|------------|---------|---------
+47|Issued|Kayıp Mektup - Hoşnudiye Ufuk Stüdyo Sahnesi|H12-S8
+122|Issued|Tek Sandalye - Moda Işık Oda Sahnesi II|H31-S2
+172|Issued|Şehrin Şarkısı - Yenişehir Pera Oda Sahnesi II|H43-S4
+FunctionRows|ExpectedRows
+------------|------------
+6|6
+UnknownCustomerRows
+-------------------
+0
+=== V17 vw_GenreList ===
+GenreID|GenreName|EventType
+-------|---------|---------
+7|Acoustic|Concert
+4|Classical|Concert
+5|Electronic|Concert
+6|Folk|Concert
+8|Hip-Hop|Concert
+3|Jazz|Concert
+2|Pop|Concert
+1|Rock|Concert
+13|Children's Theater|Theater
+10|Comedy|Theater
+TotalRows
+---------
+16
+=== R1 customer reads tickets only through F4 ===
+OwnTickets
+----------
+6
+EXPECTED ERROR: The SELECT permission was denied on the object 'vw_CustomerTickets', database 'CSE3055_150123003', schema 'dbo'.
+=== V1 vw_EventSalesRanking ===
+EventID|EventName|EventType|SoldTicketCount|GrossTicketValue|SalesRank
+-------|---------|---------|---------------|----------------|---------
+1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|Concert|5|3032.40|1
+2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|Concert|5|1781.25|1
+3|Caz Buluşması - Bahçelievler Ritim Oda Sahnesi|Concert|5|2011.50|1
+4|Yaylılar Resitali - Bahçelievler Ritim Stüdyo Sahnesi|Concert|5|1150.80|1
+5|Elektronik Sesler - Güzelyalı Mavi Oda Sahnesi|Concert|5|4115.40|1
+6|Anadolu Ezgileri - Güzelyalı Mavi Stüdyo Sahnesi|Concert|5|843.75|1
+7|Akustik Gitar - Görükle Ada Oda Sahnesi|Concert|5|3129.00|1
+8|Ritim Sözcükleri - Görükle Ada Stüdyo Sahnesi|Concert|5|1561.80|1
+18|Pop Akustik Dinleti - Reşatbey Yelken Stüdyo Sahnesi|Concert|5|1795.50|1
+19|Caz Buluşması - Güvenevler Armoni Oda Sahnesi|Concert|5|2025.00|1
+TotalRows
+---------
+51
+=== V2 vw_OrganizerSalesTimeline ===
+OrganizerID|OrganizationName|EventID|EventName|TicketID|IssueDateTime|TicketPrice|PreviousSaleDateTime|RunningGrossSales
+-----------|----------------|-------|---------|--------|-------------|-----------|--------------------|-----------------
+101|Işık Sanat Organizasyon İstanbul Kültür|1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|1|2026-10-19 20:04:00|700.00|NULL|700.00
+101|Işık Sanat Organizasyon İstanbul Kültür|1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2|2026-10-20 20:04:00|700.00|2026-10-19 20:04:00|1400.00
+101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|5|2026-10-20 20:05:00|418.00|2026-10-20 20:04:00|1818.00
+101|Işık Sanat Organizasyon İstanbul Kültür|1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|3|2026-10-21 20:04:00|700.00|2026-10-20 20:05:00|2518.00
+101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|6|2026-10-21 20:05:00|418.00|2026-10-21 20:04:00|2936.00
+101|Işık Sanat Organizasyon İstanbul Kültür|1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|4|2026-10-22 20:04:00|504.00|2026-10-21 20:05:00|3440.00
+101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|7|2026-10-22 20:05:00|418.00|2026-10-22 20:04:00|3858.00
+101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|8|2026-10-23 20:05:00|285.00|2026-10-22 20:05:00|4143.00
+101|Işık Sanat Organizasyon İstanbul Kültür|1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|201|2026-10-26 20:03:00|428.40|2026-10-23 20:05:00|4571.40
+101|Işık Sanat Organizasyon İstanbul Kültür|2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|202|2026-10-26 20:03:00|242.25|2026-10-26 20:03:00|4813.65
+TotalRows
+---------
+222
+=== V3 vw_CityEventSales ===
+City|EventType|SoldTicketCount|GrossTicketValue
+----|---------|---------------|----------------
+Adana|All Types|17|6943.10
+Adana|Concert|9|4153.10
+Adana|Theater|8|2790.00
+All Cities|All Types|213|94307.60
+Ankara|All Types|18|7305.30
+Ankara|Concert|18|7305.30
+Antalya|All Types|18|7401.90
+Antalya|Concert|8|4140.00
+Antalya|Theater|10|3261.90
+Balıkesir|All Types|8|4410.00
+TotalRows
+---------
+32
+=== V4 vw_SessionSalesSummary ===
+SessionID|IssuedTicketCount|GrossSales
+---------|-----------------|----------
+1|5|3032.40
+2|5|1781.25
+3|5|2011.50
+4|5|1150.80
+5|5|4115.40
+6|5|843.75
+7|5|3129.00
+8|5|1561.80
+9|5|1949.40
+10|5|1312.50
+TotalRows
+---------
+51
+=== V5 vw_CompletePackageCustomers ===
+CustomerID|FirstName|LastName|PackageID|PackageName
+----------|---------|--------|---------|-----------
+151|Deniz|Arslan|1|Işık İki Gösteri Erken Alım Paketi 1
+154|Ece|Kılıç|3|Ritim İki Gösteri Erken Alım Paketi 2
+157|Barış|Doğan|5|Mavi İki Gösteri Erken Alım Paketi 3
+160|Buse|Demir|7|Ada İki Gösteri Erken Alım Paketi 4
+163|Can|Kurt|9|Sedir İki Gösteri Erken Alım Paketi 5
+169|Onur|Yalçın|14|Pera İki Gösteri Standart Paketi 7
+172|Seda|Koç|16|Kıyı İki Gösteri Standart Paketi 8
+175|Merve|Sarı|18|Yelken İki Gösteri Standart Paketi 9
+178|Gökçe|Uçar|20|Armoni İki Gösteri Standart Paketi 10
+TotalRows
+---------
+9
+=== V6 vw_CustomerSupport ===
+CustomerID|FirstName|LastName|MaskedEmail|AccountStatus|RegistrationDate|PreferredEventType
+----------|---------|--------|-----------|-------------|----------------|------------------
+151|Deniz|Arslan|c***|Active|2024-05-31 13:00:00|Concert
+152|Selin|Koç|c***|Active|2024-06-01 14:00:00|Theater
+153|Mert|Kurt|c***|Active|2024-06-02 15:00:00|Both
+154|Ece|Kılıç|c***|Active|2024-06-03 09:00:00|Concert
+155|Kerem|Sarı|c***|Active|2024-06-04 10:00:00|Theater
+156|Derya|Keskin|c***|Active|2024-06-05 11:00:00|Both
+157|Barış|Doğan|c***|Active|2024-06-06 12:00:00|Concert
+158|Aslı|Uçar|c***|Active|2024-06-07 13:00:00|Theater
+159|Emre|Yalçın|c***|Active|2024-06-08 14:00:00|Both
+160|Buse|Demir|c***|Active|2024-06-09 15:00:00|Concert
+TotalRows
+---------
+51
+=== V7 vw_CustomerReferralHierarchy ===
+CustomerID|FirstName|LastName|ReferrerCustomerID|RootCustomerID|ReferralLevel|ReferralPath
+----------|---------|--------|------------------|--------------|-------------|------------
+200|Zeynep|Aksoy|167|152|3|/152/156/167/200/
+167|Eren|Doğan|156|152|2|/152/156/167/
+168|Naz|Uçar|156|152|2|/152/156/168/
+169|Onur|Yalçın|156|152|2|/152/156/169/
+170|Zeynep|Demir|157|152|2|/152/157/170/
+171|Bora|Arslan|157|152|2|/152/157/171/
+173|Ayşe|Kurt|158|153|2|/153/158/173/
+174|Burak|Kılıç|158|153|2|/153/158/174/
+175|Merve|Sarı|158|153|2|/153/158/175/
+176|Tolga|Keskin|159|153|2|/153/159/176/
+TotalRows
+---------
+51
+=== V8 vw_SessionSeatAvailability ===
+SessionID|EventName|StartDateTime|AssignedSeats|AvailableSeats|ReservedSeats|SoldSeats|BlockedSeats
+---------|---------|-------------|-------------|--------------|-------------|---------|------------
+1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|5|0|0|5|0
+2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|2026-12-02 19:00:00|5|0|0|5|0
+3|Caz Buluşması - Bahçelievler Ritim Oda Sahnesi|2026-12-02 19:00:00|5|0|0|5|0
+4|Yaylılar Resitali - Bahçelievler Ritim Stüdyo Sahnesi|2026-12-03 19:00:00|5|0|0|5|0
+5|Elektronik Sesler - Güzelyalı Mavi Oda Sahnesi|2026-12-03 19:00:00|5|0|0|5|0
+6|Anadolu Ezgileri - Güzelyalı Mavi Stüdyo Sahnesi|2026-12-04 19:00:00|5|0|0|5|0
+7|Akustik Gitar - Görükle Ada Oda Sahnesi|2026-12-04 19:00:00|5|0|0|5|0
+8|Ritim Sözcükleri - Görükle Ada Stüdyo Sahnesi|2026-12-05 19:00:00|5|0|0|5|0
+9|Bir Yol Hikâyesi - Şirinyalı Sedir Oda Sahnesi|2026-12-05 19:00:00|5|0|0|5|0
+10|Yanlış Kapı - Şirinyalı Sedir Stüdyo Sahnesi|2026-12-06 19:00:00|5|0|0|5|0
+TotalRows
+---------
+52
+=== F1 fn_CalculateTicketPrice ===
+SessionSeatID|BasePrice|CategoryMultiplier|CurrentPrice
+-------------|---------|------------------|------------
+51|380.00|2.8000|1064.00
+52|380.00|2.8000|1064.00
+53|380.00|2.8000|1064.00
+54|380.00|1.5000|570.00
+55|380.00|1.5000|570.00
+UnknownSeatPrice
+----------------
+NULL
+=== F2 fn_AvailableSessionSeats ===
+SessionID|SeatLabel|CategoryName|CurrentPrice
+---------|---------|------------|------------
+11|H11-S1|Front Right Section|1064.00
+11|H11-S5|Front Corner|570.00
+CompletedSessionSeats
+---------------------
+0
+=== F3 fn_OrganizerRevenue ===
+EventID|EventName|TicketsSold|GrossRevenue|RefundTotal|CommissionTotal|NetRevenue
+-------|---------|-----------|------------|-----------|---------------|----------
+1|Oda Rock Akşamı - Moda Işık Oda Sahnesi|5|3032.40|.00|272.92|2759.48
+2|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|5|1781.25|.00|178.13|1603.12
+EventID|EventName|TicketsSold|GrossRevenue|RefundTotal|CommissionTotal|NetRevenue
+-------|---------|-----------|------------|-----------|---------------|----------
+11|Şehrin Şarkısı - Hoşnudiye Ufuk Oda Sahnesi|5|4275.00|1577.00|242.82|2455.18
+12|Kayıp Mektup - Hoşnudiye Ufuk Stüdyo Sahnesi|5|745.20|180.00|56.52|508.68
+=== C1 BR-14 one active ticket per session seat ===
+ActiveTickets
+-------------
+1
+EXPECTED ERROR: Cannot insert duplicate key row in object 'dbo.TICKET' with unique index 'UX_TICKET_ActiveSessionSeat'. The duplicate key value is (52).
+ActiveTickets
+-------------
+1
+=== C2 BR-12 session must end after it starts ===
+StartDateTime|EndDateTime
+-------------|-----------
+2027-01-13 19:00:00|2027-01-13 20:15:00
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_EVENT_SESSION_SessionPeriod". The conflict occurred in database "CSE3055_150123003", table "dbo.EVENT_SESSION".
+StartDateTime|EndDateTime
+-------------|-----------
+2027-01-13 19:00:00|2027-01-13 20:15:00
+=== C3 BR-19 a customer cannot refer themselves ===
+UserID|ReferrerCustomerID
+------|------------------
+152|NULL
+EXPECTED ERROR: The UPDATE statement conflicted with the CHECK constraint "CK_CUSTOMER_NoSelfReferral". The conflict occurred in database "CSE3055_150123003", table "dbo.CUSTOMER".
+UserID|ReferrerCustomerID
+------|------------------
+152|NULL
+=== C4 BR-15 payment before the reservation expires ===
+ReservationStatus|ExpirationDateTime
+-----------------|------------------
+Pending|2026-12-24 22:00:05
+EXPECTED ERROR: The reservation has expired.
+PaymentsCreated
+---------------
+0
+=== C5 BR-26 category sales limit ===
+AvailabilityStatus
+------------------
+Available
+EXPECTED ERROR: The requested seats exceed the remaining category limit.
+AvailabilityStatus
+------------------
+Available
+=== C6 BR-23 refund cannot exceed the ticket price ===
+TicketID|Refunds
+--------|-------
+42|0
+EXPECTED ERROR: Invalid refund amount for this ticket.
+TicketID|Refunds
+--------|-------
+42|0
+##### 99_summary
+=== SUMMARY: object counts ===
+Tables|Views|Triggers|InsteadOfTriggers|Procedures|ScalarFunctions|TableFunctions
+------|-----|--------|-----------------|----------|---------------|--------------
+24|17|5|1|24|1|3
+PrimaryKeys|CompositePKs|UniqueConstraints|ForeignKeys|CheckConstraints|DefaultConstraints|IdentityColumns|ComputedColumns|PersistedComputed
+-----------|------------|-----------------|-----------|----------------|------------------|---------------|---------------|-----------------
+24|3|12|34|49|5|18|2|2
+NonClusteredIndexes|FilteredIndexes|CoveringIndexes|IndexedViewIndexes|Roles|UnnamedConstraints
+-------------------|---------------|---------------|------------------|-----|------------------
+7|3|4|1|4|0
+=== SUMMARY: rows per table ===
+TableName|Rows
+---------|----
+dbo.ADMIN|50
+dbo.APP_USER|201
+dbo.AuditLog|3
+dbo.COMMISSION|222
+dbo.CUSTOMER|51
+dbo.EVENT|51
+dbo.EVENT_GENRE|16
+dbo.EVENT_SESSION|52
+dbo.HALL|50
+dbo.ORGANIZER|50
+dbo.PACKAGE_EVENT|102
+dbo.PAYMENT|211
+dbo.PRICING_RULE|50
+dbo.REFUND|13
+dbo.RESERVATION|222
+dbo.SEAT|500
+dbo.SEAT_CATEGORY|16
+dbo.SESSION_CATEGORY|106
+dbo.SESSION_SEAT|265
+dbo.TICKET|234
+dbo.TICKET_PACKAGE|51
+dbo.USER_PHONE|201
+dbo.VENUE|50
+dbo.VENUE_MANAGER|50
+TotalRows
+---------
+2817
+=== SUMMARY: end ===
+##### CSE3055 PS3 run finished: 2026-12-24 22:15:06
