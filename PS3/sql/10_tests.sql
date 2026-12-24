@@ -703,3 +703,116 @@ SET STATISTICS IO OFF;
 GO
 SET NOCOUNT OFF;
 GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== R1 roles and permissions ===';
+SELECT r.name AS RoleName, p.state_desc, p.permission_name, COUNT(*) AS Permissions
+FROM sys.database_permissions p
+JOIN sys.database_principals r ON r.principal_id = p.grantee_principal_id
+WHERE r.name LIKE N'role[_]%'
+GROUP BY r.name, p.state_desc, p.permission_name
+ORDER BY r.name, p.state_desc, p.permission_name;
+
+PRINT '--- demo_admin: allowed: masked customer view ---';
+EXECUTE AS USER = N'demo_admin';
+SELECT TOP (3) * FROM dbo.vw_CustomerSupport;
+REVERT;
+
+PRINT '--- demo_admin: denied: account table ---';
+EXECUTE AS USER = N'demo_admin';
+BEGIN TRY
+    SELECT TOP (1) PasswordHash FROM dbo.APP_USER;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_organizer: allowed: event list ---';
+EXECUTE AS USER = N'demo_organizer';
+SELECT TOP (3) EventID, EventName, EventStatus FROM dbo.vw_EventList;
+REVERT;
+
+PRINT '--- demo_organizer: denied: sales ranking (revoked) ---';
+EXECUTE AS USER = N'demo_organizer';
+BEGIN TRY
+    SELECT TOP (1) * FROM dbo.vw_EventSalesRanking;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_venue_manager: allowed: hall list ---';
+EXECUTE AS USER = N'demo_venue_manager';
+SELECT TOP (3) HallID, VenueName, HallName FROM dbo.vw_HallList;
+REVERT;
+
+PRINT '--- demo_venue_manager: denied: delete a seat category ---';
+EXECUTE AS USER = N'demo_venue_manager';
+BEGIN TRY
+    EXEC dbo.sp_DeleteSeatCategory 1, 1;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_customer: allowed: search sessions through the procedure ---';
+EXECUTE AS USER = N'demo_customer';
+EXEC dbo.sp_SearchEventSessions @PageSize = 3;
+REVERT;
+
+PRINT '--- demo_customer: denied: verify an organizer ---';
+EXECUTE AS USER = N'demo_customer';
+BEGIN TRY
+    EXEC dbo.sp_VerifyOrganizer 1, 1, N'Verified';
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+IF USER_NAME() <> N'dbo' THROW 51301, N'A test did not REVERT.', 1;
+SET NOCOUNT OFF;
+GO
+
+SET NOCOUNT ON;
+GO
+PRINT '=== F4 fn_CustomerTickets ===';
+SELECT TOP (3) TicketID, TicketStatus, EventName, SeatLabel FROM dbo.fn_CustomerTickets(151);
+SELECT (SELECT COUNT(*) FROM dbo.fn_CustomerTickets(151)) AS FunctionRows,
+       (SELECT COUNT(*) FROM dbo.vw_CustomerTickets WHERE CustomerID = 151) AS ExpectedRows;
+SELECT COUNT(*) AS UnknownCustomerRows FROM dbo.fn_CustomerTickets(-1);
+GO
+
+PRINT '=== V17 vw_GenreList ===';
+SELECT TOP (10) * FROM dbo.vw_GenreList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_GenreList;
+GO
+
+PRINT '=== R1 customer reads tickets only through F4 ===';
+EXECUTE AS USER = N'demo_customer';
+SELECT COUNT(*) AS OwnTickets FROM dbo.fn_CustomerTickets(151);
+BEGIN TRY
+    SELECT TOP (1) TicketCode FROM dbo.vw_CustomerTickets;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+SET NOCOUNT OFF;
+GO
