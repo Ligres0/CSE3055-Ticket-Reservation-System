@@ -703,3 +703,324 @@ SET STATISTICS IO OFF;
 GO
 SET NOCOUNT OFF;
 GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== R1 roles and permissions ===';
+SELECT r.name AS RoleName, p.state_desc, p.permission_name, COUNT(*) AS Permissions
+FROM sys.database_permissions p
+JOIN sys.database_principals r ON r.principal_id = p.grantee_principal_id
+WHERE r.name LIKE N'role[_]%'
+GROUP BY r.name, p.state_desc, p.permission_name
+ORDER BY r.name, p.state_desc, p.permission_name;
+
+PRINT '--- demo_admin: allowed: masked customer view ---';
+EXECUTE AS USER = N'demo_admin';
+SELECT TOP (3) * FROM dbo.vw_CustomerSupport;
+REVERT;
+
+PRINT '--- demo_admin: denied: account table ---';
+EXECUTE AS USER = N'demo_admin';
+BEGIN TRY
+    SELECT TOP (1) PasswordHash FROM dbo.APP_USER;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_organizer: allowed: event list ---';
+EXECUTE AS USER = N'demo_organizer';
+SELECT TOP (3) EventID, EventName, EventStatus FROM dbo.vw_EventList;
+REVERT;
+
+PRINT '--- demo_organizer: denied: sales ranking (revoked) ---';
+EXECUTE AS USER = N'demo_organizer';
+BEGIN TRY
+    SELECT TOP (1) * FROM dbo.vw_EventSalesRanking;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_venue_manager: allowed: hall list ---';
+EXECUTE AS USER = N'demo_venue_manager';
+SELECT TOP (3) HallID, VenueName, HallName FROM dbo.vw_HallList;
+REVERT;
+
+PRINT '--- demo_venue_manager: denied: delete a seat category ---';
+EXECUTE AS USER = N'demo_venue_manager';
+BEGIN TRY
+    EXEC dbo.sp_DeleteSeatCategory 1, 1;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+
+PRINT '--- demo_customer: allowed: search sessions through the procedure ---';
+EXECUTE AS USER = N'demo_customer';
+EXEC dbo.sp_SearchEventSessions @PageSize = 3;
+REVERT;
+
+PRINT '--- demo_customer: denied: verify an organizer ---';
+EXECUTE AS USER = N'demo_customer';
+BEGIN TRY
+    EXEC dbo.sp_VerifyOrganizer 1, 1, N'Verified';
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+IF USER_NAME() <> N'dbo' THROW 51301, N'A test did not REVERT.', 1;
+SET NOCOUNT OFF;
+GO
+
+SET NOCOUNT ON;
+GO
+PRINT '=== F4 fn_CustomerTickets ===';
+SELECT TOP (3) TicketID, TicketStatus, EventName, SeatLabel FROM dbo.fn_CustomerTickets(151);
+SELECT (SELECT COUNT(*) FROM dbo.fn_CustomerTickets(151)) AS FunctionRows,
+       (SELECT COUNT(*) FROM dbo.vw_CustomerTickets WHERE CustomerID = 151) AS ExpectedRows;
+SELECT COUNT(*) AS UnknownCustomerRows FROM dbo.fn_CustomerTickets(-1);
+GO
+
+PRINT '=== V17 vw_GenreList ===';
+SELECT TOP (10) * FROM dbo.vw_GenreList;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_GenreList;
+GO
+
+PRINT '=== R1 customer reads tickets only through F4 ===';
+EXECUTE AS USER = N'demo_customer';
+SELECT COUNT(*) AS OwnTickets FROM dbo.fn_CustomerTickets(151);
+BEGIN TRY
+    SELECT TOP (1) TicketCode FROM dbo.vw_CustomerTickets;
+    THROW 51300, N'A denied action was allowed.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 229 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+REVERT;
+SET NOCOUNT OFF;
+GO
+
+-- V1-V8, F1-F3 and C1-C6
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+GO
+
+PRINT '=== V1 vw_EventSalesRanking ===';
+SELECT TOP (10) * FROM dbo.vw_EventSalesRanking ORDER BY EventType, SalesRank, EventID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_EventSalesRanking;
+GO
+
+PRINT '=== V2 vw_OrganizerSalesTimeline ===';
+SELECT TOP (10) * FROM dbo.vw_OrganizerSalesTimeline ORDER BY OrganizerID, IssueDateTime, TicketID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_OrganizerSalesTimeline;
+GO
+
+PRINT '=== V3 vw_CityEventSales ===';
+SELECT TOP (10) * FROM dbo.vw_CityEventSales ORDER BY City, EventType;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CityEventSales;
+GO
+
+PRINT '=== V4 vw_SessionSalesSummary ===';
+SELECT TOP (10) * FROM dbo.vw_SessionSalesSummary WITH (NOEXPAND) ORDER BY SessionID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_SessionSalesSummary WITH (NOEXPAND);
+GO
+
+PRINT '=== V5 vw_CompletePackageCustomers ===';
+SELECT TOP (10) * FROM dbo.vw_CompletePackageCustomers ORDER BY PackageID, CustomerID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CompletePackageCustomers;
+GO
+
+PRINT '=== V6 vw_CustomerSupport ===';
+SELECT TOP (10) * FROM dbo.vw_CustomerSupport ORDER BY CustomerID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CustomerSupport;
+GO
+
+PRINT '=== V7 vw_CustomerReferralHierarchy ===';
+SELECT TOP (10) * FROM dbo.vw_CustomerReferralHierarchy ORDER BY ReferralLevel DESC, CustomerID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_CustomerReferralHierarchy;
+GO
+
+PRINT '=== V8 vw_SessionSeatAvailability ===';
+SELECT TOP (10) * FROM dbo.vw_SessionSeatAvailability ORDER BY SessionID;
+SELECT COUNT(*) AS TotalRows FROM dbo.vw_SessionSeatAvailability;
+GO
+
+PRINT '=== F1 fn_CalculateTicketPrice ===';
+DECLARE @Now DATETIME2(0) = SYSUTCDATETIME();
+SELECT TOP (5) ss.SessionSeatID, e.BasePrice, sc.PriceMultiplier AS CategoryMultiplier,
+       dbo.fn_CalculateTicketPrice(ss.SessionSeatID, @Now) AS CurrentPrice
+FROM dbo.SESSION_SEAT ss
+JOIN dbo.EVENT_SESSION es ON es.SessionID = ss.SessionID
+JOIN dbo.[EVENT] e ON e.EventID = es.EventID
+JOIN dbo.SEAT s ON s.SeatID = ss.SeatID
+JOIN dbo.SEAT_CATEGORY sc ON sc.CategoryID = s.CategoryID
+WHERE es.SessionStatus = N'Scheduled'
+ORDER BY ss.SessionSeatID;
+SELECT dbo.fn_CalculateTicketPrice(-1, @Now) AS UnknownSeatPrice;
+GO
+
+PRINT '=== F2 fn_AvailableSessionSeats ===';
+DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Session INT;
+SELECT TOP (1) @Session = es.SessionID
+FROM dbo.EVENT_SESSION es CROSS APPLY dbo.fn_AvailableSessionSeats(es.SessionID, @Now) a
+ORDER BY es.SessionID;
+SELECT @Session AS SessionID, SeatLabel, CategoryName, CurrentPrice
+FROM dbo.fn_AvailableSessionSeats(@Session, @Now);
+SELECT COUNT(*) AS CompletedSessionSeats
+FROM dbo.EVENT_SESSION es CROSS APPLY dbo.fn_AvailableSessionSeats(es.SessionID, @Now) a
+WHERE es.SessionStatus = N'Completed';
+GO
+
+PRINT '=== F3 fn_OrganizerRevenue ===';
+SELECT * FROM dbo.fn_OrganizerRevenue(101) ORDER BY EventID;
+SELECT * FROM dbo.fn_OrganizerRevenue(106) ORDER BY EventID;
+GO
+
+PRINT '=== C1 BR-14 one active ticket per session seat ===';
+DECLARE @Seat INT, @Reservation INT;
+SELECT TOP (1) @Seat = SessionSeatID, @Reservation = ReservationID
+FROM dbo.TICKET WHERE TicketStatus = N'Issued' ORDER BY TicketID;
+SELECT COUNT(*) AS ActiveTickets FROM dbo.TICKET WHERE SessionSeatID = @Seat AND TicketStatus IN (N'Reserved', N'Issued', N'Used');
+BEGIN TRY
+    INSERT INTO dbo.TICKET (ReservationID, SessionSeatID, TicketPrice, TicketStatus)
+    VALUES (@Reservation, @Seat, 100, N'Reserved');
+    THROW 51400, N'C1 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 2601 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT COUNT(*) AS ActiveTickets FROM dbo.TICKET WHERE SessionSeatID = @Seat AND TicketStatus IN (N'Reserved', N'Issued', N'Used');
+GO
+
+PRINT '=== C2 BR-12 session must end after it starts ===';
+DECLARE @Session INT = (SELECT MIN(SessionID) FROM dbo.EVENT_SESSION WHERE SessionStatus = N'Scheduled');
+SELECT StartDateTime, EndDateTime FROM dbo.EVENT_SESSION WHERE SessionID = @Session;
+BEGIN TRY
+    UPDATE dbo.EVENT_SESSION SET EndDateTime = DATEADD(HOUR, -1, StartDateTime) WHERE SessionID = @Session;
+    THROW 51400, N'C2 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 547 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT StartDateTime, EndDateTime FROM dbo.EVENT_SESSION WHERE SessionID = @Session;
+GO
+
+PRINT '=== C3 BR-19 a customer cannot refer themselves ===';
+SELECT UserID, ReferrerCustomerID FROM dbo.CUSTOMER WHERE UserID = 152;
+BEGIN TRY
+    UPDATE dbo.CUSTOMER SET ReferrerCustomerID = UserID WHERE UserID = 152;
+    THROW 51400, N'C3 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 547 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT UserID, ReferrerCustomerID FROM dbo.CUSTOMER WHERE UserID = 152;
+GO
+
+PRINT '=== C4 BR-15 payment before the reservation expires ===';
+DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Seat INT, @Session INT, @Category INT,
+        @Json NVARCHAR(MAX), @Reservation INT, @Total DECIMAL(12,2), @Payment INT;
+SELECT TOP (1) @Seat = a.SessionSeatID, @Session = es.SessionID, @Category = s.CategoryID
+FROM dbo.EVENT_SESSION es
+CROSS APPLY dbo.fn_AvailableSessionSeats(es.SessionID, @Now) a
+JOIN dbo.SESSION_SEAT ss ON ss.SessionSeatID = a.SessionSeatID
+JOIN dbo.SEAT s ON s.SeatID = ss.SeatID
+ORDER BY a.SessionSeatID;
+SET @Json = CONCAT(N'[', @Seat, N']');
+BEGIN TRANSACTION;
+EXEC dbo.sp_CreateReservation 151, @Json, @Reservation OUTPUT, @Total OUTPUT;
+UPDATE dbo.RESERVATION
+SET ReservationDateTime = DATEADD(MINUTE, -30, @Now), ExpirationDateTime = DATEADD(MINUTE, -15, @Now)
+WHERE ReservationID = @Reservation;
+SELECT ReservationStatus, ExpirationDateTime FROM dbo.RESERVATION WHERE ReservationID = @Reservation;
+BEGIN TRY
+    EXEC dbo.sp_CompletePayment 151, @Reservation, @Total, N'CreditCard', N'TEST-C4-EXPIRED', @Payment OUTPUT;
+    THROW 51400, N'C4 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50054 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT COUNT(*) AS PaymentsCreated FROM dbo.PAYMENT WHERE TransactionReference = N'TEST-C4-EXPIRED';
+GO
+
+PRINT '=== C5 BR-26 category sales limit ===';
+DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Seat INT, @Session INT, @Category INT,
+        @Json NVARCHAR(MAX), @Reservation INT, @Total DECIMAL(12,2), @Payment INT;
+SELECT TOP (1) @Seat = a.SessionSeatID, @Session = es.SessionID, @Category = s.CategoryID
+FROM dbo.EVENT_SESSION es
+CROSS APPLY dbo.fn_AvailableSessionSeats(es.SessionID, @Now) a
+JOIN dbo.SESSION_SEAT ss ON ss.SessionSeatID = a.SessionSeatID
+JOIN dbo.SEAT s ON s.SeatID = ss.SeatID
+ORDER BY a.SessionSeatID;
+SET @Json = CONCAT(N'[', @Seat, N']');
+BEGIN TRANSACTION;
+UPDATE dbo.SESSION_CATEGORY
+SET CategorySalesLimit = (SELECT COUNT(*) FROM dbo.SESSION_SEAT ss JOIN dbo.SEAT s ON s.SeatID = ss.SeatID
+                          WHERE ss.SessionID = @Session AND s.CategoryID = @Category
+                            AND ss.AvailabilityStatus IN (N'Reserved', N'Sold'))
+WHERE SessionID = @Session AND CategoryID = @Category;
+SELECT AvailabilityStatus FROM dbo.SESSION_SEAT WHERE SessionSeatID = @Seat;
+BEGIN TRY
+    EXEC dbo.sp_CreateReservation 151, @Json, @Reservation OUTPUT, @Total OUTPUT;
+    THROW 51400, N'C5 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50044 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT AvailabilityStatus FROM dbo.SESSION_SEAT WHERE SessionSeatID = @Seat;
+GO
+
+PRINT '=== C6 BR-23 refund cannot exceed the ticket price ===';
+DECLARE @Ticket INT, @Customer INT, @Amount DECIMAL(12,2), @Refund INT;
+SELECT TOP (1) @Ticket = t.TicketID, @Customer = r.CustomerID, @Amount = t.TicketPrice + 1
+FROM dbo.TICKET t
+JOIN dbo.RESERVATION r ON r.ReservationID = t.ReservationID
+JOIN dbo.PAYMENT p ON p.ReservationID = r.ReservationID
+JOIN dbo.SESSION_SEAT ss ON ss.SessionSeatID = t.SessionSeatID
+JOIN dbo.EVENT_SESSION es ON es.SessionID = ss.SessionID
+WHERE t.TicketStatus = N'Issued' AND p.PaymentStatus = N'Completed'
+  AND es.SessionStatus = N'Scheduled' AND es.StartDateTime > SYSUTCDATETIME()
+  AND NOT EXISTS (SELECT 1 FROM dbo.REFUND f WHERE f.TicketID = t.TicketID)
+ORDER BY t.TicketID;
+SELECT @Ticket AS TicketID, COUNT(*) AS Refunds FROM dbo.REFUND WHERE TicketID = @Ticket;
+BEGIN TRY
+    EXEC dbo.sp_RequestRefund @Customer, @Ticket, N'Etkinliğe katılamayacağım', @Refund OUTPUT, @Amount;
+    THROW 51400, N'C6 accepted a violation.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50074 THROW;
+    PRINT N'EXPECTED ERROR: ' + ERROR_MESSAGE();
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+SELECT @Ticket AS TicketID, COUNT(*) AS Refunds FROM dbo.REFUND WHERE TicketID = @Ticket;
+GO
+SET NOCOUNT OFF;
+GO

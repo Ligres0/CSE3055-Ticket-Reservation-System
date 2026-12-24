@@ -197,7 +197,7 @@ LEFT JOIN dbo.[SESSION_SEAT] ss ON ss.SessionID = es.SessionID
 GROUP BY es.SessionID, e.EventName, es.StartDateTime;
 GO
 
--- V9 to V16: list views used by the application screens.
+-- V9 to V17 and F4: list views and the customer ticket function used by the application screens.
 CREATE OR ALTER VIEW dbo.vw_EventList
 AS
 SELECT e.EventID, e.OrganizerID, o.OrganizationName, e.GenreID, g.GenreName, g.EventType,
@@ -256,6 +256,20 @@ JOIN dbo.HALL h ON h.HallID = es.HallID
 JOIN dbo.VENUE v ON v.VenueID = h.VenueID;
 GO
 
+-- F4: tickets of one customer. It is created here because it reads vw_CustomerTickets.
+CREATE OR ALTER FUNCTION dbo.fn_CustomerTickets (@CustomerID INT)
+RETURNS TABLE
+AS
+RETURN
+(
+    SELECT ReservationID, ReservationStatus, ExpirationDateTime, TotalAmount,
+           TicketID, TicketCode, TicketStatus, TicketPrice,
+           EventName, StartDateTime, VenueName, HallName, SeatLabel
+    FROM dbo.vw_CustomerTickets
+    WHERE CustomerID = @CustomerID
+);
+GO
+
 CREATE OR ALTER VIEW dbo.vw_PendingRefunds
 AS
 SELECT f.RefundID, f.TicketID, f.RequestDateTime, f.RefundAmount, f.RefundReason,
@@ -277,4 +291,10 @@ SELECT o.UserID AS OrganizerID, o.OrganizationName, o.TaxNumber, o.BusinessCity,
 FROM dbo.ORGANIZER o
 JOIN dbo.APP_USER u ON u.UserID = o.UserID
 WHERE o.VerificationStatus = N'Pending';
+GO
+
+CREATE OR ALTER VIEW dbo.vw_GenreList
+AS
+SELECT GenreID, GenreName, EventType
+FROM dbo.EVENT_GENRE;
 GO

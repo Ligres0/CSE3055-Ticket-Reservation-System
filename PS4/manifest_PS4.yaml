@@ -1,0 +1,41 @@
+# CSE3055 Term Project - Step #4 manifest. Fill in every field; keep keys and structure unchanged.
+step: PS4
+group_no: "G32"
+grrep_student_id: "150123003"
+stack: {language: "", framework: "", db_driver: "", versions: ""}
+run_steps: ["", ""]                 # same commands as src/README.md
+password_hashing: "PBKDF2-SHA256, 600000 iterations, 16-byte random salt"                # e.g. bcrypt, PBKDF2
+demo_accounts:                      # >= 4 roles
+  - {role: "Admin", username: "admin.001@example.com", password: "Gitar-Salon-4720"}
+  - {role: "Organizer", username: "organizer.106@example.com", password: "Salon-Gitar-8733"}
+  - {role: "VenueManager", username: "venuemanager.051@example.com", password: "Tiyatro-Gitar-5851"}
+  - {role: "Customer", username: "customer.151@example.com", password: "Tiyatro-Perde-8740"}
+screens:                            # screen -> database objects it calls (IDs from manifest_PS3.yaml)
+  - {screen: "Login", roles: [all], calls: ["P?"]}
+  - {screen: "Dashboard", roles: [""], calls: [V1, V3, V7, V8]}
+  - {screen: "Search", roles: [""], calls: [P7]}
+  - {screen: "Audit log", roles: [admin], calls: [""]}
+crud_modules:                       # >= 4
+  - {module: "", insert: "P?", update: "P?", delete: "P?", list: "V? or F?"}
+workflows:                          # >= 3 transactional
+  - {name: "", procedures: ["P?"]}
+error_handling_example: {screen: "", rejected_by: "T2 / CK_... / P?"}
+work_split:
+  "<student_id>": [""]
+
+# ---------------------------------------------------------------------------------------------------------------
+# AI use declaration (replaces we_swear.txt). Declare EVERY use of a generative AI tool (ChatGPT, Claude, Gemini,
+# Copilot, ...). Declared use is not penalized; undeclared use is treated as cheating.
+ai_used: true                  # false if no AI tool was used (then leave ai_use empty: [])
+ai_use:
+  - tool: ""                   # e.g. "ChatGPT (GPT-5)", "GitHub Copilot"
+    where: ""                  # report section, file name or object IDs, e.g. "report section 6", "P4, V7", "03_data.sql"
+    purpose: ""                # e.g. "generate realistic sample names and addresses", "first draft of trigger T2"
+    member: ""                 # student ID of the member who used it
+    how_checked: ""            # how the group checked / changed the result
+statement: >-
+  We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
+  work, and that every member of the group understands and can explain and modify every part of this submission
+  without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
+  as cheating.
+statement_accepted_by: ["", "", ""]   # student IDs of all three members
