@@ -63,7 +63,7 @@ END CATCH;
 SELECT COUNT(*) AS EventsAfterFailure FROM dbo.[EVENT] WHERE OrganizerID = @Organizer;
 
 PRINT '=== P4 sp_CreateEventSession ===';
-DECLARE @Time DATETIME2(0) = SYSUTCDATETIME(), @First INT, @Second INT;
+DECLARE @Time DATETIME2(0) = SYSDATETIME(), @First INT, @Second INT;
 DECLARE @StartA DATETIME2(0) = DATEADD(DAY, 60, @Time),
         @StartB DATETIME2(0) = DATEADD(DAY, 62, @Time),
         @Open DATETIME2(0) = DATEADD(HOUR, -1, @Time),
@@ -667,7 +667,7 @@ PRINT '--- BEFORE (index disabled) ---';
 SET STATISTICS IO ON;
 SELECT ReservationID, ExpirationDateTime
 FROM dbo.RESERVATION
-WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSUTCDATETIME();
+WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSDATETIME();
 SET STATISTICS IO OFF;
 GO
 ALTER INDEX IX_RESERVATION_Pending_Expiration ON dbo.RESERVATION REBUILD;
@@ -676,7 +676,7 @@ PRINT '--- AFTER (index rebuilt) ---';
 SET STATISTICS IO ON;
 SELECT ReservationID, ExpirationDateTime
 FROM dbo.RESERVATION
-WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSUTCDATETIME();
+WHERE ReservationStatus = N'Pending' AND ExpirationDateTime <= SYSDATETIME();
 SET STATISTICS IO OFF;
 GO
 
@@ -864,7 +864,7 @@ SELECT COUNT(*) AS TotalRows FROM dbo.vw_SessionSeatAvailability;
 GO
 
 PRINT '=== F1 fn_CalculateTicketPrice ===';
-DECLARE @Now DATETIME2(0) = SYSUTCDATETIME();
+DECLARE @Now DATETIME2(0) = SYSDATETIME();
 SELECT TOP (5) ss.SessionSeatID, e.BasePrice, sc.PriceMultiplier AS CategoryMultiplier,
        dbo.fn_CalculateTicketPrice(ss.SessionSeatID, @Now) AS CurrentPrice
 FROM dbo.SESSION_SEAT ss
@@ -878,7 +878,7 @@ SELECT dbo.fn_CalculateTicketPrice(-1, @Now) AS UnknownSeatPrice;
 GO
 
 PRINT '=== F2 fn_AvailableSessionSeats ===';
-DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Session INT;
+DECLARE @Now DATETIME2(0) = SYSDATETIME(), @Session INT;
 SELECT TOP (1) @Session = es.SessionID
 FROM dbo.EVENT_SESSION es CROSS APPLY dbo.fn_AvailableSessionSeats(es.SessionID, @Now) a
 ORDER BY es.SessionID;
@@ -942,7 +942,7 @@ SELECT UserID, ReferrerCustomerID FROM dbo.CUSTOMER WHERE UserID = 152;
 GO
 
 PRINT '=== C4 BR-15 payment before the reservation expires ===';
-DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Seat INT, @Session INT, @Category INT,
+DECLARE @Now DATETIME2(0) = SYSDATETIME(), @Seat INT, @Session INT, @Category INT,
         @Json NVARCHAR(MAX), @Reservation INT, @Total DECIMAL(12,2), @Payment INT;
 SELECT TOP (1) @Seat = a.SessionSeatID, @Session = es.SessionID, @Category = s.CategoryID
 FROM dbo.EVENT_SESSION es
@@ -970,7 +970,7 @@ SELECT COUNT(*) AS PaymentsCreated FROM dbo.PAYMENT WHERE TransactionReference =
 GO
 
 PRINT '=== C5 BR-26 category sales limit ===';
-DECLARE @Now DATETIME2(0) = SYSUTCDATETIME(), @Seat INT, @Session INT, @Category INT,
+DECLARE @Now DATETIME2(0) = SYSDATETIME(), @Seat INT, @Session INT, @Category INT,
         @Json NVARCHAR(MAX), @Reservation INT, @Total DECIMAL(12,2), @Payment INT;
 SELECT TOP (1) @Seat = a.SessionSeatID, @Session = es.SessionID, @Category = s.CategoryID
 FROM dbo.EVENT_SESSION es
@@ -1007,7 +1007,7 @@ JOIN dbo.PAYMENT p ON p.ReservationID = r.ReservationID
 JOIN dbo.SESSION_SEAT ss ON ss.SessionSeatID = t.SessionSeatID
 JOIN dbo.EVENT_SESSION es ON es.SessionID = ss.SessionID
 WHERE t.TicketStatus = N'Issued' AND p.PaymentStatus = N'Completed'
-  AND es.SessionStatus = N'Scheduled' AND es.StartDateTime > SYSUTCDATETIME()
+  AND es.SessionStatus = N'Scheduled' AND es.StartDateTime > SYSDATETIME()
   AND NOT EXISTS (SELECT 1 FROM dbo.REFUND f WHERE f.TicketID = t.TicketID)
 ORDER BY t.TicketID;
 SELECT @Ticket AS TicketID, COUNT(*) AS Refunds FROM dbo.REFUND WHERE TicketID = @Ticket;
