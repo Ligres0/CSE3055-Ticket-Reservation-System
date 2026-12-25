@@ -1,0 +1,10 @@
+@page
+@model TicketApp.Pages.Categories.CreateModel
+@{ ViewData["Title"] = "New seat category"; }
+<h1>New seat category</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <button type="submit">Create category</button>
+</form>
+<p><a asp-page="Index">Back to seat categories</a></p>
