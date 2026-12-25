@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
 using TicketApp.Data;
 
 namespace TicketApp.Pages.Admin;
@@ -31,9 +30,9 @@ public class RefundsModel(Db db) : PageModel
         try
         {
             await db.ExecuteAsync("dbo.sp_ProcessRefund",
-                new SqlParameter("@AdminID", User.Id()),
-                new SqlParameter("@RefundID", refundId),
-                new SqlParameter("@Decision", (object?)decision ?? DBNull.Value));
+                Db.Int("@AdminID", User.Id()),
+                Db.Int("@RefundID", refundId),
+                Db.Text("@Decision", 10, decision));
         }
         catch (RuleException ex)
         {
