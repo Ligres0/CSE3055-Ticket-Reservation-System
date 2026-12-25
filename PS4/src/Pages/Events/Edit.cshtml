@@ -1,0 +1,10 @@
+@page "{id:int}"
+@model TicketApp.Pages.Events.EditModel
+@{ ViewData["Title"] = "Edit event"; }
+<h1>Edit event</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <button type="submit">Save changes</button>
+</form>
+<p><a asp-page="Index">Back to events</a></p>

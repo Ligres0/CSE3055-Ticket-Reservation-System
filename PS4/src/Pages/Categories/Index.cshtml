@@ -1,0 +1,37 @@
+@page
+@model TicketApp.Pages.Categories.IndexModel
+@{ ViewData["Title"] = "Seat categories"; }
+<div class="title-row">
+    <h1>Seat categories</h1>
+    <a class="button" asp-page="Create">New category</a>
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">There are no seat categories yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Tier</th><th>Name</th><th>Description</th><th class="number">Multiplier</th><th class="number">Seats</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Tier</td>
+                        <td>@row.Name</td>
+                        <td>@row.Description</td>
+                        <td class="number">@row.Multiplier.ToString("0.00##")</td>
+                        <td class="number">@row.Seats</td>
+                        <td class="links">
+                            <a asp-page="Edit" asp-route-id="@row.Id">Edit</a>
+                            <a asp-page="Delete" asp-route-id="@row.Id">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

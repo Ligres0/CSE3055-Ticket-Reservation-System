@@ -1,0 +1,16 @@
+@model TicketApp.Pages.Events.EventInput
+@{
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Input";
+    var genres = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Genres"]!;
+}
+<div asp-validation-summary="All" class="error"></div>
+<label asp-for="Name"></label>
+<input asp-for="Name" required />
+<label asp-for="GenreId"></label>
+<select asp-for="GenreId" asp-items="genres" required><option value="">Choose a genre</option></select>
+<label asp-for="Description"></label>
+<textarea asp-for="Description" rows="4" required></textarea>
+<label asp-for="Duration"></label>
+<input asp-for="Duration" type="number" min="1" required />
+<label asp-for="BasePrice"></label>
+<input asp-for="BasePrice" type="number" step="0.01" min="0" required />

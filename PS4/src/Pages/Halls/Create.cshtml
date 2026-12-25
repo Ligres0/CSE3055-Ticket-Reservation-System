@@ -1,0 +1,13 @@
+@page
+@model TicketApp.Pages.Halls.CreateModel
+@{ ViewData["Title"] = "New hall"; }
+<h1>New hall</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <label asp-for="VenueId"></label>
+    <select asp-for="VenueId" asp-items="Model.Venues" required><option value="">Choose a venue</option></select>
+    <p class="note">A new hall has no seats yet, so sessions cannot be scheduled in it.</p>
+    <button type="submit">Create hall</button>
+</form>
+<p><a asp-page="Index">Back to halls</a></p>

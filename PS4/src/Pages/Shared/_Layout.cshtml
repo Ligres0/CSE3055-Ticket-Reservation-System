@@ -14,16 +14,21 @@
             <nav>
                 @if (User.IsInRole("Admin"))
                 {
+                    <a asp-page="/Events/Index">Events</a>
+                    <a asp-page="/Venues/Index">Venues</a>
+                    <a asp-page="/Halls/Index">Halls</a>
+                    <a asp-page="/Categories/Index">Seat categories</a>
                     <a asp-page="/Admin/Refunds">Refund requests</a>
                     <a asp-page="/Admin/Audit">Audit log</a>
                 }
                 @if (User.IsInRole("Organizer"))
                 {
-                    <a asp-page="/Organizer/Events">My events</a>
+                    <a asp-page="/Events/Index">My events</a>
                 }
                 @if (User.IsInRole("VenueManager"))
                 {
-                    <a asp-page="/Venue/Halls">My halls</a>
+                    <a asp-page="/Venues/Index">My venues</a>
+                    <a asp-page="/Halls/Index">My halls</a>
                 }
                 @if (User.IsInRole("Customer"))
                 {

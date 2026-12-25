@@ -1,0 +1,16 @@
+@page "{id:int}"
+@model TicketApp.Pages.Venues.EditModel
+@{ ViewData["Title"] = "Edit venue"; }
+<h1>Edit venue</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <label asp-for="Status"></label>
+    <select asp-for="Status">
+        <option>Active</option>
+        <option>Inactive</option>
+        <option value="UnderMaintenance">Under maintenance</option>
+    </select>
+    <button type="submit">Save changes</button>
+</form>
+<p><a asp-page="Index">Back to venues</a></p>

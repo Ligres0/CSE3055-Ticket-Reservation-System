@@ -42,7 +42,7 @@ public class RefundsModel(Db db) : PageModel
         }
 
         TempData["Success"] = decision == "Approve"
-            ? "Refund approved. The seat is on sale again if the full price was refunded."
+            ? "Refund approved successfully."
             : "Refund request rejected.";
         return RedirectToPage();
     }

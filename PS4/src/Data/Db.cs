@@ -59,8 +59,10 @@ public class Db(IConfiguration configuration)
     public static SqlParameter Text(string name, int size, string? value) =>
         new(name, SqlDbType.NVarChar, size) { Value = (object?)value ?? DBNull.Value };
 
-    public static SqlParameter Money(string name, decimal? value) =>
-        new(name, SqlDbType.Decimal) { Precision = 12, Scale = 2, Value = (object?)value ?? DBNull.Value };
+    public static SqlParameter Money(string name, decimal? value) => Decimal(name, 12, 2, value);
+
+    public static SqlParameter Decimal(string name, byte precision, byte scale, decimal? value) =>
+        new(name, SqlDbType.Decimal) { Precision = precision, Scale = scale, Value = (object?)value ?? DBNull.Value };
 
     public static SqlParameter Date(string name, DateTime? value) =>
         new(name, SqlDbType.DateTime2) { Scale = 0, Value = (object?)value ?? DBNull.Value };

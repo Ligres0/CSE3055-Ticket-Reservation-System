@@ -26,16 +26,24 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy("Admin", p => p.RequireRole("Admin"))
     .AddPolicy("Organizer", p => p.RequireRole("Organizer"))
-    .AddPolicy("VenueManager", p => p.RequireRole("VenueManager"))
-    .AddPolicy("Customer", p => p.RequireRole("Customer"));
+    .AddPolicy("Customer", p => p.RequireRole("Customer"))
+    .AddPolicy("EventEditors", p => p.RequireRole("Organizer", "Admin"))
+    .AddPolicy("VenueEditors", p => p.RequireRole("VenueManager", "Admin"));
 
-// Each role has its own folder, so a new page is protected as soon as it is added there.
+// Every folder has a policy, so a new page is protected as soon as it is added there.
+// A page with its own policy needs both: the policy of the folder and its own.
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/Admin", "Admin");
-    options.Conventions.AuthorizeFolder("/Organizer", "Organizer");
-    options.Conventions.AuthorizeFolder("/Venue", "VenueManager");
     options.Conventions.AuthorizeFolder("/Customer", "Customer");
+    options.Conventions.AuthorizeFolder("/Categories", "Admin");
+    options.Conventions.AuthorizeFolder("/Venues", "VenueEditors");
+    options.Conventions.AuthorizePage("/Venues/Create", "Admin");
+    options.Conventions.AuthorizePage("/Venues/Delete", "Admin");
+    options.Conventions.AuthorizeFolder("/Halls", "VenueEditors");
+    options.Conventions.AuthorizeFolder("/Events", "EventEditors");
+    options.Conventions.AuthorizePage("/Events/Create", "Organizer");
+    options.Conventions.AuthorizePage("/Events/Session", "Organizer");
 });
 
 var culture = new CultureInfo("tr-TR");

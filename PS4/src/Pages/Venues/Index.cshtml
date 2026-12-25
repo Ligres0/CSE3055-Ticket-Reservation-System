@@ -1,0 +1,45 @@
+@page
+@model TicketApp.Pages.Venues.IndexModel
+@{ ViewData["Title"] = "Venues"; }
+<div class="title-row">
+    <h1>Venues</h1>
+    @if (User.IsInRole("Admin"))
+    {
+        <a class="button" asp-page="Create">New venue</a>
+    }
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">There are no venues yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Venue</th><th>Address</th><th>City</th><th>Phone</th><th>Manager</th><th class="number">Halls</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Name</td>
+                        <td>@row.Address</td>
+                        <td>@row.City</td>
+                        <td class="nowrap">@row.Phone</td>
+                        <td>@row.Manager</td>
+                        <td class="number">@row.Halls</td>
+                        <td class="nowrap">@row.Status</td>
+                        <td class="links">
+                            <a asp-page="Edit" asp-route-id="@row.Id">Edit</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-page="Delete" asp-route-id="@row.Id">Delete</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,11 @@
+@page "{id:int}"
+@model TicketApp.Pages.Categories.DeleteModel
+@{ ViewData["Title"] = "Delete seat category"; }
+<h1>Delete seat category</h1>
+<partial name="_Rejected" model="Model.Error" />
+<p>Do you want to delete <strong>@Model.Name</strong>? This cannot be undone.</p>
+<p class="note">A category that is used by seats or sessions cannot be deleted.</p>
+<form method="post" class="actions">
+    <button type="submit" class="danger">Delete</button>
+</form>
+<p><a asp-page="Index">Back to seat categories</a></p>

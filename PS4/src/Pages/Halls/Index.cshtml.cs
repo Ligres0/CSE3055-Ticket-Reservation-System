@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using TicketApp.Data;
 
-namespace TicketApp.Pages.Venue;
+namespace TicketApp.Pages.Halls;
 
-public class HallsModel(Db db) : PageModel
+public class IndexModel(Db db) : PageModel
 {
     public record Row(int Id, string Venue, string Name, string Type, int Floor, int Capacity, string Status);
 
@@ -14,13 +14,13 @@ public class HallsModel(Db db) : PageModel
         Rows = await db.QueryAsync("""
             SELECT HallID, VenueName, HallName, HallType, FloorNumber, Capacity, HallStatus
             FROM dbo.vw_HallList
-            WHERE VenueManagerID = @ManagerID
+            WHERE @OwnerID IS NULL OR VenueManagerID = @OwnerID
             ORDER BY VenueName, HallName
             """,
             r => new Row(
                 r.Get<int>("HallID"), r.Get<string>("VenueName")!, r.Get<string>("HallName")!,
                 r.Get<string>("HallType")!, r.Get<int>("FloorNumber"), r.Get<int>("Capacity"),
                 r.Get<string>("HallStatus")!),
-            Db.Int("@ManagerID", User.Id()));
+            Db.Int("@OwnerID", User.OwnerFilter()));
     }
 }
