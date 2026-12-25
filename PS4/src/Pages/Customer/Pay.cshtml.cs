@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
 using TicketApp.Data;
 
 namespace TicketApp.Pages.Customer;
@@ -30,11 +29,11 @@ public class PayModel(Db db) : PageModel
         {
             // The amount is read from the database, not from the page.
             await db.ExecuteAsync("dbo.sp_CompletePayment",
-                new SqlParameter("@CustomerID", User.Id()),
-                new SqlParameter("@ReservationID", Id),
-                new SqlParameter("@PaymentAmount", Tickets[0].Total),
-                new SqlParameter("@PaymentMethod", Method),
-                new SqlParameter("@TransactionReference", $"WEB-{Guid.NewGuid():N}"),
+                Db.Int("@CustomerID", User.Id()),
+                Db.Int("@ReservationID", Id),
+                Db.Money("@PaymentAmount", Tickets[0].Total),
+                Db.Text("@PaymentMethod", 15, Method),
+                Db.Text("@TransactionReference", 80, $"WEB-{Guid.NewGuid():N}"),
                 Db.Output("@PaymentID"));
         }
         catch (RuleException ex)

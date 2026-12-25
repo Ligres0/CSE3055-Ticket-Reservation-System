@@ -33,8 +33,8 @@ public class SeatsModel(Db db) : PageModel
         try
         {
             await db.ExecuteAsync("dbo.sp_CreateReservation",
-                new SqlParameter("@CustomerID", User.Id()),
-                new SqlParameter("@SessionSeatIDs", JsonSerializer.Serialize(Selected)),
+                Db.Int("@CustomerID", User.Id()),
+                Db.Text("@SessionSeatIDs", -1, JsonSerializer.Serialize(Selected)),
                 reservationId,
                 new SqlParameter("@TotalAmount", SqlDbType.Decimal) { Precision = 12, Scale = 2, Direction = ParameterDirection.Output });
         }
@@ -52,7 +52,7 @@ public class SeatsModel(Db db) : PageModel
         var session = (await db.QueryAsync(
             "SELECT EventName, StartDateTime FROM dbo.vw_SessionSeatAvailability WHERE SessionID = @SessionID",
             r => (Name: r.Get<string>("EventName")!, Starts: r.Get<DateTime>("StartDateTime")),
-            ("@SessionID", Id))).FirstOrDefault();
+            Db.Int("@SessionID", Id))).FirstOrDefault();
         if (session.Name is null)
             return false;
 
@@ -66,7 +66,7 @@ public class SeatsModel(Db db) : PageModel
                 r.Get<int>("SessionSeatID"), r.Get<string>("SeatLabel")!, r["RowNo"].ToString()!,
                 r.Get<string>("CategoryTier")!, r.Get<string>("CategoryName")!,
                 r.Get<bool>("IsAccessible"), r.Get<decimal>("CurrentPrice")),
-            ("@SessionID", Id));
+            Db.Int("@SessionID", Id));
         return true;
     }
 }
