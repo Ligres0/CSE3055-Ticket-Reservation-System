@@ -1,0 +1,40 @@
+@page
+@model RegisterModel
+@{ ViewData["Title"] = "Create customer account"; }
+<h1>Create customer account</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <div asp-validation-summary="All" class="error"></div>
+    <label asp-for="FirstName"></label>
+    <input asp-for="FirstName" maxlength="50" required autocomplete="given-name" />
+    <label asp-for="LastName"></label>
+    <input asp-for="LastName" maxlength="50" required autocomplete="family-name" />
+    <label asp-for="Email"></label>
+    <input asp-for="Email" maxlength="254" required autocomplete="email" />
+    <label asp-for="Password"></label>
+    <input asp-for="Password" minlength="8" maxlength="128" required autocomplete="new-password" />
+    <label asp-for="ConfirmPassword"></label>
+    <input asp-for="ConfirmPassword" minlength="8" maxlength="128" required autocomplete="new-password" />
+    <label asp-for="DateOfBirth"></label>
+    <input asp-for="DateOfBirth" required />
+    <label asp-for="Street"></label>
+    <input asp-for="Street" maxlength="200" required />
+    <label asp-for="District"></label>
+    <input asp-for="District" maxlength="100" required />
+    <label asp-for="City"></label>
+    <input asp-for="City" maxlength="100" required />
+    <label asp-for="PostalCode"></label>
+    <input asp-for="PostalCode" maxlength="10" required />
+    <label asp-for="Phone"></label>
+    <input asp-for="Phone" type="tel" maxlength="20" required />
+    <label asp-for="PreferredEventType"></label>
+    <select asp-for="PreferredEventType">
+        <option>Concert</option>
+        <option>Theater</option>
+        <option>Both</option>
+    </select>
+    <label asp-for="ReferrerCustomerId"></label>
+    <input asp-for="ReferrerCustomerId" type="number" />
+    <button type="submit">Create account</button>
+</form>
+<p>Already registered? <a asp-page="/Login">Log in</a></p>

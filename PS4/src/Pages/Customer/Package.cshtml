@@ -1,0 +1,77 @@
+@page
+@model TicketApp.Pages.Customer.PackageModel
+@{ ViewData["Title"] = "Book a ticket package"; }
+<h1>Book a ticket package</h1>
+<partial name="_Rejected" model="Model.Error" />
+<div asp-validation-summary="All" class="error"></div>
+<p class="note">Use the organizer's booking link or enter the package ID and its session IDs. This is a booking screen, not a package catalogue; the database checks the package membership, sales period and discount when you reserve.</p>
+<form method="get">
+    <div class="narrow package-fields">
+        <label asp-for="PackageId"></label>
+        <input asp-for="PackageId" type="number" min="1" required />
+    </div>
+    @if (Model.Sessions.Count == 0)
+    {
+        <p class="empty">There are no sessions currently on sale.</p>
+    }
+    else
+    {
+        <details open="@(Model.Groups.Count == 0)">
+            <summary>Choose or change package sessions</summary>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th></th><th>ID</th><th>Event</th><th>Venue</th><th>Starts</th></tr></thead>
+                    <tbody>
+                        @foreach (var session in Model.Sessions)
+                        {
+                            <tr>
+                                <td><input type="checkbox" name="SessionIds" value="@session.Id" id="choose-@session.Id" checked="@Model.SessionIds.Contains(session.Id)" /></td>
+                                <td><label for="choose-@session.Id">#@session.Id</label></td>
+                                <td>@session.EventName</td>
+                                <td>@session.Venue, @session.Hall</td>
+                                <td class="nowrap">@session.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        <p><button type="submit">Load seats</button></p>
+    }
+</form>
+@if (Model.Groups.Count > 0)
+{
+    <h2>Choose one seat per session</h2>
+    <p class="note">Prices shown are the current individual prices before the package discount. Your confirmed discounted total will appear on the next payment screen.</p>
+    <form method="post">
+        <input type="hidden" name="PackageId" value="@Model.PackageId" />
+        @foreach (var group in Model.Groups)
+        {
+            <input type="hidden" name="SessionIds" value="@group.Session.Id" />
+            <section class="package-seat">
+                <h3>@group.Session.EventName — session #@group.Session.Id</h3>
+                <p>@group.Session.Starts.ToString("dd.MM.yyyy HH:mm"), @group.Session.Venue, @group.Session.Hall</p>
+                @if (group.Seats.Count == 0)
+                {
+                    <p class="empty">No available seats remain in this session.</p>
+                }
+                else
+                {
+                    <label for="seat-@group.Session.Id">Seat</label>
+                    <select name="Selected" id="seat-@group.Session.Id" required>
+                        <option value="">Choose a seat</option>
+                        @foreach (var seat in group.Seats)
+                        {
+                            <option value="@seat.Id" selected="@Model.Selected.Contains(seat.Id)">@seat.Label — @seat.Category — @seat.Price.ToString("C")@(seat.Accessible ? " (accessible)" : "")</option>
+                        }
+                    </select>
+                }
+            </section>
+        }
+        @if (Model.Groups.All(g => g.Seats.Count > 0))
+        {
+            <p><button type="submit">Reserve package</button></p>
+        }
+    </form>
+}
+<p><a asp-page="/Customer/Search">Back to event search</a></p>

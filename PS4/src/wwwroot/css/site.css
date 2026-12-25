@@ -125,3 +125,9 @@ button.secondary:hover { background: var(--page); }
 .dashboard-section h2 { font-size: 21px; margin: 0 0 8px; }
 .dashboard-section .table-wrap { max-height: 440px; overflow: auto; }
 .dashboard-section th { position: sticky; top: 0; background: #fff; }
+
+.package-fields input { margin-bottom: 16px; }
+.package-seat { margin: 16px 0; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 6px; max-width: 620px; }
+.package-seat h3 { margin: 0 0 8px; }
+.package-share { padding: 16px; margin-bottom: 20px; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
+.package-share h2 { margin: 0; font-size: 20px; }

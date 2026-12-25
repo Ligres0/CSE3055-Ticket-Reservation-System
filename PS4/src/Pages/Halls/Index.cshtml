@@ -3,8 +3,12 @@
 @{ ViewData["Title"] = "Halls"; }
 <div class="title-row">
     <h1>Halls</h1>
-    <a class="button" asp-page="Create">New hall</a>
+    <a class="button" asp-page="Create" asp-route-venueId="@Model.VenueId">New hall</a>
 </div>
+@if (Model.VenueName is not null)
+{
+    <p>Venue: <strong>@Model.VenueName</strong> — <a asp-page="/Halls/Index">All halls</a> · <a asp-page="/Venues/Index">Back to venues</a></p>
+}
 @if (Model.Rows.Count == 0)
 {
     <p class="empty">There are no halls yet.</p>

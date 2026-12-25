@@ -1,0 +1,40 @@
+@page
+@model TicketApp.Pages.Organizer.RevenueModel
+@{ ViewData["Title"] = "My revenue"; }
+<h1>My revenue</h1>
+<p class="note">Paid tickets, completed refunds and pending or settled commissions are included in the report. Net revenue = gross revenue − refunds − commissions.</p>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">You have no events yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Event</th><th class="number">Paid tickets</th><th class="number">Gross revenue</th><th class="number">Refunds</th><th class="number">Commission</th><th class="number">Net revenue</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.EventName (#@row.EventId)</td>
+                        <td class="number">@row.Tickets</td>
+                        <td class="number">@row.Gross.ToString("C")</td>
+                        <td class="number">@row.Refunds.ToString("C")</td>
+                        <td class="number">@row.Commission.ToString("C")</td>
+                        <td class="number">@row.Net.ToString("C")</td>
+                    </tr>
+                }
+                <tr class="total">
+                    <td>Total</td>
+                    <td class="number">@Model.Rows.Sum(r => (long)r.Tickets)</td>
+                    <td class="number">@Model.Rows.Sum(r => r.Gross).ToString("C")</td>
+                    <td class="number">@Model.Rows.Sum(r => r.Refunds).ToString("C")</td>
+                    <td class="number">@Model.Rows.Sum(r => r.Commission).ToString("C")</td>
+                    <td class="number">@Model.Rows.Sum(r => r.Net).ToString("C")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+}

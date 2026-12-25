@@ -27,6 +27,8 @@
                 @if (User.IsInRole("Organizer"))
                 {
                     <a asp-page="/Events/Index">My events</a>
+                    <a asp-page="/Organizer/Revenue">My revenue</a>
+                    <a asp-page="/Organizer/Package">Create package</a>
                 }
                 @if (User.IsInRole("VenueManager"))
                 {
@@ -36,6 +38,7 @@
                 @if (User.IsInRole("Customer"))
                 {
                     <a asp-page="/Customer/Search">Find events</a>
+                    <a asp-page="/Customer/Package">Book package</a>
                     <a asp-page="/Customer/Tickets">My tickets</a>
                 }
             </nav>

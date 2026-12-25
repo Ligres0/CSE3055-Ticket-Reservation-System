@@ -6,16 +6,21 @@
 }
 <h1>Reservation @Model.Id</h1>
 <partial name="_Rejected" model="Model.Error" />
-<p>@first.EventName<br />@first.Starts.ToString("dd.MM.yyyy HH:mm"), @first.Venue</p>
-<div class="table-wrap narrow">
+<div class="table-wrap">
     <table>
-        <thead><tr><th>Seat</th><th class="number">Price</th></tr></thead>
+        <thead><tr><th>Event</th><th>Starts</th><th>Place</th><th>Seat</th><th class="number">Price</th></tr></thead>
         <tbody>
             @foreach (var ticket in Model.Tickets)
             {
-                <tr><td>@ticket.Seat</td><td class="number">@ticket.Price.ToString("C")</td></tr>
+                <tr>
+                    <td>@ticket.EventName</td>
+                    <td class="nowrap">@ticket.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@ticket.Venue, @ticket.Hall</td>
+                    <td>@ticket.Seat</td>
+                    <td class="number">@ticket.Price.ToString("C")</td>
+                </tr>
             }
-            <tr class="total"><td>Total</td><td class="number">@first.Total.ToString("C")</td></tr>
+            <tr class="total"><td colspan="4">Total</td><td class="number">@first.Total.ToString("C")</td></tr>
         </tbody>
     </table>
 </div>

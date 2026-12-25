@@ -1,0 +1,57 @@
+@page
+@model TicketApp.Pages.Organizer.PackageModel
+@{ ViewData["Title"] = "Create ticket package"; }
+<h1>Create ticket package</h1>
+<partial name="_Rejected" model="Model.Error" />
+@if (TempData["PackageLink"] is string link)
+{
+    <section class="package-share">
+        <h2>Customer booking link</h2>
+        <p>Sessions: @(TempData["PackageSessions"]). Copy the link address and share it with a customer. The customer must sign in to reserve the package.</p>
+        <a href="@link">@link</a>
+    </section>
+}
+<p class="note">Select non-overlapping sessions from your published events. Only sessions currently on sale with available seats are listed. The package sales period must fall within every selected session's sales period; SQL Server verifies these rules.</p>
+@if (Model.Sessions.Count < 2)
+{
+    <p class="empty">You need at least two available sessions. Create or open sales for your sessions first.</p>
+    <p><a asp-page="/Events/Index">Go to my events</a></p>
+}
+else
+{
+    <form method="post">
+        <div asp-validation-summary="All" class="error"></div>
+        <div class="narrow package-fields">
+            <label asp-for="Name"></label>
+            <input asp-for="Name" maxlength="150" required />
+            <label asp-for="Description"></label>
+            <textarea asp-for="Description" maxlength="500" rows="3" required></textarea>
+            <label asp-for="Discount"></label>
+            <input asp-for="Discount" inputmode="decimal" placeholder="10,00" required />
+            <label asp-for="SalesStart"></label>
+            <input asp-for="SalesStart" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+            <label asp-for="SalesEnd"></label>
+            <input asp-for="SalesEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+        </div>
+        <h2>Choose sessions</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th></th><th>Session ID</th><th>Event</th><th>Venue</th><th>Starts</th><th>Ends</th></tr></thead>
+                <tbody>
+                    @foreach (var session in Model.Sessions)
+                    {
+                        <tr>
+                            <td><input type="checkbox" name="SessionIds" value="@session.Id" id="session-@session.Id" checked="@Model.SessionIds.Contains(session.Id)" /></td>
+                            <td><label for="session-@session.Id">#@session.Id</label></td>
+                            <td>@session.EventName</td>
+                            <td>@session.Venue, @session.Hall</td>
+                            <td class="nowrap">@session.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="nowrap">@session.Ends.ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p><button type="submit">Create package</button></p>
+    </form>
+}

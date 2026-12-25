@@ -16,7 +16,14 @@ public class CreateModel(Db db) : PageModel
     public List<SelectListItem> Venues { get; private set; } = [];
     public string? Error { get; private set; }
 
-    public async Task OnGetAsync() =>
+    public async Task OnGetAsync(int? venueId)
+    {
+        await LoadAsync();
+        if (venueId.HasValue && Venues.Any(v => v.Value == venueId.Value.ToString()))
+            VenueId = venueId;
+    }
+
+    private async Task LoadAsync() =>
         Venues = await db.QueryAsync("""
             SELECT VenueID, VenueName, City
             FROM dbo.vw_VenueList
@@ -28,7 +35,7 @@ public class CreateModel(Db db) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        await OnGetAsync();
+        await LoadAsync();
         if (!ModelState.IsValid)
             return Page();
 

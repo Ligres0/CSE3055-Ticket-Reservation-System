@@ -5,7 +5,10 @@
     <h1>Events</h1>
     @if (User.IsInRole("Organizer"))
     {
-        <a class="button" asp-page="Create">New event</a>
+        <div class="actions">
+            <a class="button" asp-page="Create">New event</a>
+            <a class="button" asp-page="/Organizer/Package">Create package</a>
+        </div>
     }
 </div>
 @if (Model.Rows.Count == 0)

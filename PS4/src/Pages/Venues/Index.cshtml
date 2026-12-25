@@ -31,6 +31,7 @@ else
                         <td class="number">@row.Halls</td>
                         <td class="nowrap">@row.Status</td>
                         <td class="links">
+                            <a asp-page="/Halls/Index" asp-route-venueId="@row.Id">Halls</a>
                             <a asp-page="Edit" asp-route-id="@row.Id">Edit</a>
                             @if (User.IsInRole("Admin"))
                             {

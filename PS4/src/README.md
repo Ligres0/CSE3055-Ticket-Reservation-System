@@ -30,3 +30,15 @@ The default server is `localhost\SQLEXPRESS`. If yours has another name, create
   }
 }
 ```
+
+## Ticket package and registration
+
+An organizer can create a package from at least two non-overlapping sessions
+currently on sale. Copy the booking link after creation and open it as a
+customer, or enter the real package and session IDs on Book package. Choose one
+seat per session; the existing reservation and payment procedures apply the
+discount and validate membership, availability and sales periods. PS3 exposes
+no package catalogue view, so this screen does not list saved packages.
+
+New customers can create an account on the login page. Registration uses the
+PS3 registration procedure and the same password hashing format as login.

@@ -36,6 +36,7 @@ builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeFolder("/Admin", "Admin");
     options.Conventions.AuthorizeFolder("/Customer", "Customer");
+    options.Conventions.AuthorizeFolder("/Organizer", "Organizer");
     options.Conventions.AuthorizeFolder("/Categories", "Admin");
     options.Conventions.AuthorizeFolder("/Venues", "VenueEditors");
     options.Conventions.AuthorizePage("/Venues/Create", "Admin");
