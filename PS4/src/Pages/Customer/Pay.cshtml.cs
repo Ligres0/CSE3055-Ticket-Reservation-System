@@ -25,6 +25,12 @@ public class PayModel(Db db) : PageModel
         if (Tickets.Count == 0)
             return NotFound();
 
+        if (!ModelState.IsValid || Method is not ("CreditCard" or "DebitCard" or "BankTransfer"))
+        {
+            Error = "Choose a valid payment method.";
+            return Page();
+        }
+
         try
         {
             // The amount is read from the database, not from the page.

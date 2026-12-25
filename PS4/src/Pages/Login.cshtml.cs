@@ -15,6 +15,7 @@ public class LoginModel(Db db) : PageModel
     [BindProperty]
     [Required(ErrorMessage = "Enter your email address.")]
     [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(254)]
     public string Email { get; set; } = "";
 
     [BindProperty]

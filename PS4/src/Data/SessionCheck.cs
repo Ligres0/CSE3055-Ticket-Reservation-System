@@ -20,9 +20,7 @@ public class SessionCheck(Db db, ILogger<SessionCheck> logger) : CookieAuthentic
         }
         catch (SqlException ex)
         {
-            // The database cannot be reached. The page itself then shows the error page.
-            logger.LogError(ex, "The account could not be checked.");
-            return;
+            logger.LogError(ex, "The account could not be checked; the session will be ended.");
         }
 
         context.RejectPrincipal();

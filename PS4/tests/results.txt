@@ -1,0 +1,108 @@
+PS4 Stage 6 - isolated database integration results
+Database: Stage6_150123003 (not the normal project database)
+Base: f3e78e82a18e64592a0056861916cd6155df4ef4 plus Stage 6 PS4 changes
+SQL Server version: 16.0.4315.2
+##### CSE3055 PS3 run started: 2026-12-25 20:48:30
+##### CSE3055 PS3 run finished: 2026-12-25 20:48:45
+PASS: full unchanged PS3 00_run_all.sql completed, including 24 stored procedures, security and constraints.
+Expected SQL errors caught by existing PS3 tests: 39
+PASS: 24 C# ExecuteAsync call sites checked against 22 distinct procedure signatures; P12 and P13 read results checked separately.
+PASS: 38 SQL result metadata contracts, 31 independent integration assertions, 7 package/registration checks, and 1 concurrent reservation state check.
+
+
+contracts.log:
+PASS: 01 Data/Accounts.cs
+PASS: 02 Data/BookableSessions.cs
+PASS: 03 Data/CustomerTickets.cs
+PASS: 04 Pages/Admin/Audit.cshtml.cs
+PASS: 05 Pages/Admin/Commissions.cshtml.cs
+PASS: 06 Pages/Admin/Dashboard.cshtml.cs
+PASS: 07 Pages/Admin/Dashboard.cshtml.cs
+PASS: 08 Pages/Admin/Dashboard.cshtml.cs
+PASS: 09 Pages/Admin/Dashboard.cshtml.cs
+PASS: 10 Pages/Admin/Organizers.cshtml.cs
+PASS: 11 Pages/Admin/Refunds.cshtml.cs
+PASS: 12 Pages/Categories/Delete.cshtml.cs
+PASS: 13 Pages/Categories/Edit.cshtml.cs
+PASS: 14 Pages/Categories/Index.cshtml.cs
+PASS: 15 Pages/Customer/Package.cshtml.cs
+PASS: 16 Pages/Customer/Search.cshtml.cs
+PASS: 17 Pages/Customer/Search.cshtml.cs
+PASS: 18 Pages/Customer/Search.cshtml.cs
+PASS: 19 Pages/Customer/Seats.cshtml.cs
+PASS: 20 Pages/Customer/Seats.cshtml.cs
+PASS: 21 Pages/Events/Delete.cshtml.cs
+PASS: 22 Pages/Events/Edit.cshtml.cs
+PASS: 23 Pages/Events/EventInput.cs
+PASS: 24 Pages/Events/Index.cshtml.cs
+PASS: 25 Pages/Events/Session.cshtml.cs
+PASS: 26 Pages/Events/Session.cshtml.cs
+PASS: 27 Pages/Events/Session.cshtml.cs
+PASS: 28 Pages/Halls/Create.cshtml.cs
+PASS: 29 Pages/Halls/Delete.cshtml.cs
+PASS: 30 Pages/Halls/Edit.cshtml.cs
+PASS: 31 Pages/Halls/Index.cshtml.cs
+PASS: 32 Pages/Halls/Index.cshtml.cs
+PASS: 33 Pages/Organizer/Package.cshtml.cs
+PASS: 34 Pages/Organizer/Revenue.cshtml.cs
+PASS: 35 Pages/Venues/Create.cshtml.cs
+PASS: 36 Pages/Venues/Delete.cshtml.cs
+PASS: 37 Pages/Venues/Edit.cshtml.cs
+PASS: 38 Pages/Venues/Index.cshtml.cs
+PASS: 38 read contracts
+
+integration.log:
+PASS: Event CREATE and V9 READ
+PASS: Event UPDATE and foreign owner rejection
+PASS: Event DELETE
+PASS: Venue CREATE and V10 READ
+PASS: Venue UPDATE and foreign owner rejection
+PASS: Hall CREATE and V11 READ
+PASS: Hall UPDATE and foreign owner rejection
+PASS: Hall DELETE
+PASS: Venue DELETE, protected and forbidden deletion
+PASS: Category CREATE and V12 READ
+PASS: Category UPDATE
+PASS: Category DELETE
+PASS: P4 failed creation leaves draft and no sessions
+PASS: P3/P4 publish, seats, overlap rollback
+PASS: Published event protected
+PASS: P12 filter, ascending order and page 1
+PASS: P12 page 2
+PASS: P12 descending sort
+PASS: P12 removes closed halls even when F2 still offers seats (seat page guard)
+PASS: P5 second reservation rollback
+PASS: P6 failed payment preserves pending reservation and hold
+PASS: P6 payment, issued ticket, sold seat, commission, duplicate rollback
+PASS: F4 customer ownership
+PASS: P8/P9 failed attempts preserve one pending refund and issued ticket
+PASS: P9 rejection leaves paid ticket unchanged
+PASS: P9 approval completes refund, cancels commission and releases seat
+PASS: P6 duplicate transaction reference triggers rollback and preserves reservation
+PASS: Expired payment rejected without payment row
+PASS: P7 expired reservation and released seat
+PASS: No open transaction
+PASS: P13 returns four active demo accounts with their expected roles; unknown email excluded
+
+package_register.log:
+PASS: P4 outputs and P12/V9 ownership-based session selection
+PASS: F3 organizer revenue scope and net amount
+PASS: P10 package 52 with two real sessions and 12.50% discount; invalid cases rejected
+PASS: F2/P5 one seat per session, incorrect package rejected, discounted total 875.00
+PASS: F4/P6 ownership, full package payment, two issued tickets, revenue updated; payment 214
+PASS: P1 registration with hashed password, P13 login lookup, duplicate rejection, invalid referrer rollback
+PASS: V10/V11 owned venue and filtered hall lookup, other venue excluded
+
+concurrent_151.log:
+WIN customer=151 seat=300 reservation=228
+
+concurrent_152.log:
+REJECT customer=152 seat=300 error=50043 elapsed_ms=3666
+
+concurrent_verify.log:
+PASS: concurrent reservation left exactly one active ticket and one pending hold
+
+Scope: SQL execution and static C#/SQL contract checks only.
+ASP.NET build, HTTP authorization, actual form binding, password verification in C#,
+and browser end-to-end tests remain to be run on a .NET-enabled machine.
+No changes made to PS2 or PS3. Test fixture data is not committed to the project DB.

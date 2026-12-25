@@ -23,9 +23,9 @@ public class SeatsModel(Db db) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (Selected.Count == 0)
+        if (!ModelState.IsValid || Selected.Count == 0 || Selected.Distinct().Count() != Selected.Count)
         {
-            Error = "Choose at least one seat.";
+            Error = "Choose at least one valid seat without duplicates.";
             return await OnGetAsync();
         }
 
@@ -66,6 +66,10 @@ public class SeatsModel(Db db) : PageModel
             return false;
 
         (EventName, Starts) = session;
+        Seats = [];
+        if (!(await db.SearchAsync(EventName)).Any(s => s.Id == Id))
+            return true;
+
         Seats = await db.QueryAsync("""
             SELECT SessionSeatID, SeatLabel, RowNo, CategoryTier, CategoryName, IsAccessible, CurrentPrice
             FROM dbo.fn_AvailableSessionSeats(@SessionID, SYSDATETIME())

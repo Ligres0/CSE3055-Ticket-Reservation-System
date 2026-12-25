@@ -27,6 +27,13 @@ public class RefundsModel(Db db) : PageModel
 
     public async Task<IActionResult> OnPostAsync(int refundId, string? decision)
     {
+        if (!ModelState.IsValid || refundId <= 0 || decision is not ("Approve" or "Reject"))
+        {
+            Error = "Choose a valid refund request and decision.";
+            await OnGetAsync();
+            return Page();
+        }
+
         try
         {
             await db.ExecuteAsync("dbo.sp_ProcessRefund",
