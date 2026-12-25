@@ -22,6 +22,6 @@ public class EventsModel(Db db) : PageModel
                 r.Get<int>("EventID"), r.Get<string>("EventName")!, r.Get<string>("EventType")!,
                 r.Get<string>("GenreName")!, r.Get<int>("Duration"), r.Get<decimal>("BasePrice"),
                 r.Get<int>("SessionCount"), r.Get<string>("EventStatus")!),
-            ("@OrganizerID", User.Id()));
+            Db.Int("@OrganizerID", User.Id()));
     }
 }
