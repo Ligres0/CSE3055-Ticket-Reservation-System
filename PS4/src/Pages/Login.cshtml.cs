@@ -22,8 +22,6 @@ public class LoginModel(Db db) : PageModel
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
-    private record Account(int UserId, string Name, string Role, string PasswordHash);
-
     public IActionResult OnGet() =>
         User.Identity?.IsAuthenticated == true ? RedirectToPage("/Index") : Page();
 
@@ -32,15 +30,7 @@ public class LoginModel(Db db) : PageModel
         if (!ModelState.IsValid)
             return Page();
 
-        var accounts = await db.QueryAsync("EXEC dbo.sp_GetLoginUser @Email",
-            r => new Account(
-                r.Get<int>("UserID"),
-                r.Get<string>("FirstName") + " " + r.Get<string>("LastName"),
-                r.Get<string>("UserRole")!,
-                r.Get<string>("PasswordHash")!),
-            ("@Email", Email));
-
-        var account = accounts.SingleOrDefault();
+        var account = await db.FindAccountAsync(Email);
         if (account is null || !PasswordHasher.Verify(Password, account.PasswordHash))
         {
             // The same message for both cases, so the page does not reveal which emails exist.
@@ -52,6 +42,7 @@ public class LoginModel(Db db) : PageModel
         [
             new Claim(ClaimTypes.NameIdentifier, account.UserId.ToString()),
             new Claim(ClaimTypes.Name, account.Name),
+            new Claim(ClaimTypes.Email, Email),
             new Claim(ClaimTypes.Role, account.Role)
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
