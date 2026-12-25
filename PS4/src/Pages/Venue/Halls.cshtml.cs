@@ -21,6 +21,6 @@ public class HallsModel(Db db) : PageModel
                 r.Get<int>("HallID"), r.Get<string>("VenueName")!, r.Get<string>("HallName")!,
                 r.Get<string>("HallType")!, r.Get<int>("FloorNumber"), r.Get<int>("Capacity"),
                 r.Get<string>("HallStatus")!),
-            ("@ManagerID", User.Id()));
+            Db.Int("@ManagerID", User.Id()));
     }
 }
