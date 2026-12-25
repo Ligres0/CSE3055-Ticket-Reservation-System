@@ -1,0 +1,12 @@
+@page
+@model TicketApp.Pages.Venues.CreateModel
+@{ ViewData["Title"] = "New venue"; }
+<h1>New venue</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <label asp-for="ManagerId"></label>
+    <select asp-for="ManagerId" asp-items="Model.Managers" required><option value="">Choose a manager</option></select>
+    <button type="submit">Create venue</button>
+</form>
+<p><a asp-page="Index">Back to venues</a></p>

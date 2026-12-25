@@ -1,0 +1,11 @@
+@page "{id:int}"
+@model TicketApp.Pages.Venues.DeleteModel
+@{ ViewData["Title"] = "Delete venue"; }
+<h1>Delete venue</h1>
+<partial name="_Rejected" model="Model.Error" />
+<p>Do you want to delete <strong>@Model.Name</strong>? This cannot be undone.</p>
+<p class="note">A venue that has halls cannot be deleted.</p>
+<form method="post" class="actions">
+    <button type="submit" class="danger">Delete</button>
+</form>
+<p><a asp-page="Index">Back to venues</a></p>
