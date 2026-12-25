@@ -1,0 +1,32 @@
+@page
+@model TicketApp.Pages.Organizer.EventsModel
+@{ ViewData["Title"] = "My events"; }
+<h1>My events</h1>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">You have no events yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Event</th><th>Type</th><th>Genre</th><th class="number">Duration</th><th class="number">Base price</th><th class="number">Sessions</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Name</td>
+                        <td>@row.Type</td>
+                        <td>@row.Genre</td>
+                        <td class="number">@row.Duration min</td>
+                        <td class="number">@row.BasePrice.ToString("C")</td>
+                        <td class="number">@row.Sessions</td>
+                        <td><span class="status">@row.Status</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
