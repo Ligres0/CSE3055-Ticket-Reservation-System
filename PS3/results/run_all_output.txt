@@ -1,4 +1,4 @@
-##### CSE3055 PS3 run started: 2026-12-24 22:14:52 | server 276132a5a777 | 16.0.4315.2
+##### CSE3055 PS3 run started: 2026-12-25 15:37:21 | server 802db5446471 | 16.0.4315.2
 ##### 01_create_database
 Changed database context to 'master'.
 Changed database context to 'CSE3055_150123003'.
@@ -108,8 +108,8 @@ SessionsBefore
 0
 EventStatus|SessionID|StartDateTime|EndDateTime|SeatCount|SalesLimit
 -----------|---------|-------------|-----------|---------|----------
-Published|51|2027-02-22 22:14:59|2027-02-22 23:44:59|5|4
-Published|52|2027-02-24 22:14:59|2027-02-24 23:44:59|10|10
+Published|51|2027-02-23 15:37:30|2027-02-23 17:07:30|5|4
+Published|52|2027-02-25 15:37:30|2027-02-25 17:07:30|10|10
 EXPECTED ERROR: The hall is already occupied during this period.
 SessionsAfterFailure
 --------------------
@@ -141,8 +141,8 @@ ReservationStatus|PaymentID
 Pending|NULL
 ReservationStatus|PaymentID|PaymentAmount|TicketCode|TicketStatus|AvailabilityStatus|CommissionStatus
 -----------------|---------|-------------|----------|------------|------------------|----------------
-Confirmed|211|1000.00|TKT-D26651A0-FB66-4FBF-B8F3-044AA0B155D6|Issued|Sold|Pending
-Confirmed|211|1000.00|TKT-657D2B14-C9E3-403E-A420-BD7B6B3F1F77|Issued|Sold|Pending
+Confirmed|211|1000.00|TKT-F2CB2E63-7C84-4A33-82A8-8EF966651639|Issued|Sold|Pending
+Confirmed|211|1000.00|TKT-CFDE7D77-8D82-469C-BC18-FA122DB73730|Issued|Sold|Pending
 === P7 sp_ExpireReservations ===
 ReservationStatus|ReservationsBefore
 -----------------|------------------
@@ -219,10 +219,10 @@ TicketID|CommissionRate|CommissionStatus
 === P12 sp_SearchEventSessions ===
 SessionID|EventID|EventName|EventType|GenreName|City|VenueName|HallName|StartDateTime|EndDateTime|LowestPrice|TotalMatches
 ---------|-------|---------|---------|---------|----|---------|--------|-------------|-----------|-----------|------------
-52|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-24 22:14:59|2027-02-24 23:44:59|170.00|2
+52|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-25 15:37:30|2027-02-25 17:07:30|170.00|2
 SessionID|EventID|EventName|EventType|GenreName|City|VenueName|HallName|StartDateTime|EndDateTime|LowestPrice|TotalMatches
 ---------|-------|---------|---------|---------|----|---------|--------|-------------|-----------|-----------|------------
-51|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-22 22:14:59|2027-02-22 23:44:59|360.00|2
+51|51|Kıyı Akustik Akşamı|Concert|Rock|İstanbul|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|2027-02-23 15:37:30|2027-02-23 17:07:30|360.00|2
 EXPECTED ERROR: Invalid page number or page size.
 === T1 trg_Payment_Audit ===
 PaymentID|PaymentMethod
@@ -238,11 +238,11 @@ PaymentID|PaymentMethod
 2|CreditCard
 RecordKey|OperationType|OldValues|NewValues|ChangedBy|ChangedAt
 ---------|-------------|---------|---------|---------|---------
-211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|dbo|2026-12-24 22:15:00
-2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-24 22:15:01
-1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-24 22:15:01
-2|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|NULL|dbo|2026-12-24 22:15:01
-1|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|NULL|dbo|2026-12-24 22:15:01
+211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-25T15:37:31"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-25T15:37:31"}|dbo|2026-12-25 15:37:31
+2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-25 15:37:32
+1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-25 15:37:32
+2|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|NULL|dbo|2026-12-25 15:37:32
+1|DELETE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|NULL|dbo|2026-12-25 15:37:32
 AuditRowsAfter
 --------------
 3
@@ -444,9 +444,9 @@ TotalRows
 === V13 vw_AuditLog ===
 AuditID|TableName|RecordKey|OperationType|OldValues|NewValues|ChangedBy|ChangedAt
 -------|---------|---------|-------------|---------|---------|---------|---------
-1|PAYMENT|211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-24T22:15:00"}|dbo|2026-12-24 22:15:00
-2|PAYMENT|2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-24 22:15:01
-3|PAYMENT|1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-24 22:15:01
+1|PAYMENT|211|UPDATE|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-25T15:37:31"}|{"PaymentAmount":1000.00,"PaymentMethod":"CreditCard","PaymentStatus":"PartiallyRefunded","TransactionReference":"BANK-KIYI-4024","PaymentDateTime":"2026-12-25T15:37:31"}|dbo|2026-12-25 15:37:31
+2|PAYMENT|2|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"CreditCard","PaymentStatus":"Completed","TransactionReference":"TXN-00002","PaymentDateTime":"2026-10-20T20:04:00"}|dbo|2026-12-25 15:37:32
+3|PAYMENT|1|UPDATE|{"PaymentAmount":700.00,"PaymentMethod":"DebitCard","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|{"PaymentAmount":700.00,"PaymentMethod":"BankTransfer","PaymentStatus":"Completed","TransactionReference":"TXN-00001","PaymentDateTime":"2026-10-19T20:04:00"}|dbo|2026-12-25 15:37:32
 TotalRows
 ---------
 3
@@ -458,10 +458,10 @@ CustomerID|ReservationID|ReservationStatus|ExpirationDateTime|TotalAmount|Ticket
 168|3|Confirmed|2026-10-21 20:16:00|700.00|3|BIL-00003|Used|700.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S3
 175|4|Confirmed|2026-10-22 20:16:00|504.00|4|BIL-00004|Used|504.00|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
 151|201|Confirmed|2026-10-26 20:15:00|670.65|201|BIL-00201|Used|428.40|Oda Rock Akşamı - Moda Işık Oda Sahnesi|2026-12-01 19:00:00|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S5
-201|221|Confirmed|2026-12-24 22:29:59|1000.00|231|TKT-D26651A0-FB66-4FBF-B8F3-044AA0B155D6|Refunded|500.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S1
-201|221|Confirmed|2026-12-24 22:29:59|1000.00|232|TKT-657D2B14-C9E3-403E-A420-BD7B6B3F1F77|Issued|500.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S2
-201|222|Pending|2026-12-24 22:30:01|648.00|233|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-22 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
-201|222|Pending|2026-12-24 22:30:01|648.00|234|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-24 22:14:59|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
+201|221|Confirmed|2026-12-25 15:52:30|1000.00|231|TKT-F2CB2E63-7C84-4A33-82A8-8EF966651639|Refunded|500.00|Kıyı Akustik Akşamı|2027-02-23 15:37:30|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S1
+201|221|Confirmed|2026-12-25 15:52:30|1000.00|232|TKT-CFDE7D77-8D82-469C-BC18-FA122DB73730|Issued|500.00|Kıyı Akustik Akşamı|2027-02-23 15:37:30|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S2
+201|222|Pending|2026-12-25 15:52:31|648.00|233|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-23 15:37:30|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
+201|222|Pending|2026-12-25 15:52:31|648.00|234|NULL|Reserved|324.00|Kıyı Akustik Akşamı|2027-02-25 15:37:30|Moda Işık Oda Sahnesi|Oturmalı Oda Sahnesi|H1-S4
 157|5|Confirmed|2026-10-20 20:17:00|418.00|5|BIL-00005|Used|418.00|Pop Akustik Dinleti - Moda Işık Stüdyo Sahnesi|2026-12-02 19:00:00|Moda Işık Stüdyo Sahnesi|Oturmalı Oda Sahnesi|H2-S6
 TotalRows
 ---------
@@ -810,7 +810,7 @@ UserID|ReferrerCustomerID
 === C4 BR-15 payment before the reservation expires ===
 ReservationStatus|ExpirationDateTime
 -----------------|------------------
-Pending|2026-12-24 22:00:05
+Pending|2026-12-25 15:22:36
 EXPECTED ERROR: The reservation has expired.
 PaymentsCreated
 ---------------
@@ -873,4 +873,4 @@ TotalRows
 ---------
 2817
 === SUMMARY: end ===
-##### CSE3055 PS3 run finished: 2026-12-24 22:15:06
+##### CSE3055 PS3 run finished: 2026-12-25 15:37:37
