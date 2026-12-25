@@ -96,7 +96,16 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var
 td label { margin: 0; font-size: inherit; }
 
 .narrow { max-width: 420px; }
-form.narrow select { margin-bottom: 16px; }
+form.narrow input:not([type="checkbox"]), form.narrow select { margin-bottom: 16px; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.title-row h1 { margin: 0; }
+td.links { white-space: nowrap; }
+td.links a { margin-right: 12px; }
+form.narrow td input:not([type="checkbox"]) { width: 110px; margin: 0; }
+fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+legend { margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 600; }
+button.danger { background: #b00020; }
+button.danger:hover { background: #8c0019; }
 .total td { font-weight: 600; }
 .code { min-width: 130px; font-size: 13px; overflow-wrap: anywhere; }
 .actions { display: flex; gap: 8px; }
