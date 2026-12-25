@@ -1,0 +1,46 @@
+@page
+@model TicketApp.Pages.Events.IndexModel
+@{ ViewData["Title"] = "Events"; }
+<div class="title-row">
+    <h1>Events</h1>
+    @if (User.IsInRole("Organizer"))
+    {
+        <a class="button" asp-page="Create">New event</a>
+    }
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">There are no events yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Event</th><th>Organizer</th><th>Genre</th><th class="number">Duration</th><th class="number">Base price</th><th class="number">Sessions</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Name</td>
+                        <td>@row.Organizer</td>
+                        <td>@row.Genre, @row.Type</td>
+                        <td class="number">@row.Duration min</td>
+                        <td class="number">@row.BasePrice.ToString("C")</td>
+                        <td class="number">@row.Sessions</td>
+                        <td class="nowrap">@row.Status</td>
+                        <td class="links">
+                            @if (User.IsInRole("Organizer"))
+                            {
+                                <a asp-page="Session" asp-route-id="@row.Id">Add session</a>
+                            }
+                            <a asp-page="Edit" asp-route-id="@row.Id">Edit</a>
+                            <a asp-page="Delete" asp-route-id="@row.Id">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

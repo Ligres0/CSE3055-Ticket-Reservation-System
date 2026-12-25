@@ -1,0 +1,11 @@
+@page
+@model TicketApp.Pages.Events.CreateModel
+@{ ViewData["Title"] = "New event"; }
+<h1>New event</h1>
+<partial name="_Rejected" model="Model.Error" />
+<form method="post" class="narrow">
+    <partial name="_Fields" model="Model.Input" />
+    <p class="note">A new event is a draft. It is published when you add its first session.</p>
+    <button type="submit">Create event</button>
+</form>
+<p><a asp-page="Index">Back to events</a></p>

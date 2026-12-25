@@ -1,0 +1,37 @@
+@page "{id:int}"
+@model TicketApp.Pages.Events.SessionModel
+@{ ViewData["Title"] = "New session"; }
+<h1>New session</h1>
+<partial name="_Rejected" model="Model.Error" />
+<p><strong>@Model.EventName</strong><br />@Model.Duration minutes, @Model.Sessions existing sessions</p>
+<form method="post" class="narrow">
+    <div asp-validation-summary="All" class="error"></div>
+    <label asp-for="HallId"></label>
+    <select asp-for="HallId" asp-items="Model.Halls" required><option value="">Choose a hall</option></select>
+    <label asp-for="Starts"></label>
+    <input asp-for="Starts" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+    <label asp-for="SalesStart"></label>
+    <input asp-for="SalesStart" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+    <label asp-for="SalesEnd"></label>
+    <input asp-for="SalesEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+    <details open="@Model.Limits.Values.Any(limit => limit is not null)">
+        <summary>Ticket limits per seat category (optional)</summary>
+        <p class="note">Leave all empty to sell every seat in the hall. If you fill in one or more, only those categories are sold.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Category</th><th>Limit</th></tr></thead>
+                <tbody>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <tr>
+                            <td><label for="limit-@category.Id">@category.Tier, @category.Name</label></td>
+                            <td><input type="number" min="0" id="limit-@category.Id" name="Limits[@category.Id]" value="@Model.Limits.GetValueOrDefault(category.Id)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+    <p><button type="submit">Create session</button></p>
+</form>
+<p><a asp-page="Index">Back to events</a></p>
