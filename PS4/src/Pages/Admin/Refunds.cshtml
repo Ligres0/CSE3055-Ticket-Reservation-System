@@ -1,0 +1,39 @@
+@page
+@model TicketApp.Pages.Admin.RefundsModel
+@{ ViewData["Title"] = "Refund requests"; }
+<h1>Refund requests</h1>
+<partial name="_Rejected" model="Model.Error" />
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">There are no refund requests waiting for a decision.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Requested</th><th>Customer</th><th>Event</th><th>Starts</th><th>Reason</th><th class="number">Amount</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td class="nowrap">@row.Requested.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@row.Customer</td>
+                        <td>@row.EventName</td>
+                        <td class="nowrap">@row.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@row.Reason</td>
+                        <td class="number">@row.Amount.ToString("C")</td>
+                        <td>
+                            <form method="post" class="actions">
+                                <input type="hidden" name="refundId" value="@row.Id" />
+                                <button name="decision" value="Approve">Approve</button>
+                                <button name="decision" value="Reject" class="secondary">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

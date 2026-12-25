@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Concert &amp; Theater Tickets</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <a class="brand" asp-page="/Index">Concert &amp; Theater Tickets</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-page="/Admin/Refunds">Refund requests</a>
+                    <a asp-page="/Admin/Audit">Audit log</a>
+                }
+                @if (User.IsInRole("Organizer"))
+                {
+                    <a asp-page="/Organizer/Events">My events</a>
+                }
+                @if (User.IsInRole("VenueManager"))
+                {
+                    <a asp-page="/Venue/Halls">My halls</a>
+                }
+                @if (User.IsInRole("Customer"))
+                {
+                    <a asp-page="/Customer/Search">Find events</a>
+                    <a asp-page="/Customer/Tickets">My tickets</a>
+                }
+            </nav>
+            <form method="post" asp-page="/Logout" class="user">
+                <span>@User.Identity.Name</span>
+                <button type="submit" class="plain">Log out</button>
+            </form>
+        }
+    </header>
+    <main>
+        @if (TempData["Success"] is string message)
+        {
+            <p class="success" role="status">@message</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

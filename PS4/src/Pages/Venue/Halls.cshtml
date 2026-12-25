@@ -1,0 +1,31 @@
+@page
+@model TicketApp.Pages.Venue.HallsModel
+@{ ViewData["Title"] = "My halls"; }
+<h1>My halls</h1>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">Your venues have no halls yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Venue</th><th>Hall</th><th>Type</th><th class="number">Floor</th><th class="number">Seats</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Venue</td>
+                        <td>@row.Name</td>
+                        <td>@row.Type</td>
+                        <td class="number">@row.Floor</td>
+                        <td class="number">@row.Capacity</td>
+                        <td><span class="status">@row.Status</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

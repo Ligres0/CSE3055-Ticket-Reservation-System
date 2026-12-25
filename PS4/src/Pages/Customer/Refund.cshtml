@@ -1,0 +1,14 @@
+@page "{id:int}"
+@model TicketApp.Pages.Customer.RefundModel
+@{ ViewData["Title"] = "Request a refund"; }
+<h1>Request a refund</h1>
+<partial name="_Rejected" model="Model.Error" />
+<p>@Model.Ticket!.EventName<br />Seat @Model.Ticket.Seat, @Model.Ticket.Price.ToString("C")</p>
+<form method="post" class="narrow">
+    <div asp-validation-summary="All" class="error"></div>
+    <label asp-for="Reason">Why do you want a refund?</label>
+    <textarea asp-for="Reason" rows="4" maxlength="500"></textarea>
+    <button type="submit">Send request</button>
+    <p class="note">An administrator reviews the request. Your ticket stays valid until it is approved.</p>
+</form>
+<p><a asp-page="/Customer/Tickets">Go to my tickets</a></p>

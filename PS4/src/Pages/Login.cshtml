@@ -1,0 +1,14 @@
+@page
+@model LoginModel
+@{ ViewData["Title"] = "Log in"; }
+<section class="login">
+    <h1>Log in</h1>
+    <form method="post">
+        <div asp-validation-summary="All" class="error"></div>
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" autocomplete="username" autofocus />
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <button type="submit">Log in</button>
+    </form>
+</section>

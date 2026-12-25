@@ -1,0 +1,59 @@
+@page
+@model TicketApp.Pages.Admin.AuditModel
+@{ ViewData["Title"] = "Audit log"; }
+<h1>Audit log</h1>
+<form method="get" class="filters">
+    <div>
+        <label asp-for="Table">Table</label>
+        <input asp-for="Table" placeholder="PAYMENT" />
+    </div>
+    <div>
+        <label asp-for="Operation">Operation</label>
+        <select asp-for="Operation">
+            <option value="">All</option>
+            <option>INSERT</option>
+            <option>UPDATE</option>
+            <option>DELETE</option>
+        </select>
+    </div>
+    <div>
+        <label asp-for="From">From</label>
+        <input asp-for="From" />
+    </div>
+    <div>
+        <label asp-for="To">To</label>
+        <input asp-for="To" />
+    </div>
+    <button type="submit">Filter</button>
+    <a asp-page="/Admin/Audit" asp-all-route-data="@(new Dictionary<string, string>())">Clear</a>
+</form>
+<div asp-validation-summary="All" class="error"></div>
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">No changes match these filters.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Time</th><th>Table</th><th>Record</th><th>Operation</th><th>Changed by</th><th>Old values</th><th>New values</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td class="nowrap">@row.ChangedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@row.TableName</td>
+                        <td>@row.RecordKey</td>
+                        <td>@row.Operation</td>
+                        <td>@row.ChangedBy</td>
+                        <td class="json">@(row.OldValues ?? "-")</td>
+                        <td class="json">@(row.NewValues ?? "-")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="note">Newest first, at most 200 rows.</p>
+}
