@@ -1,0 +1,13 @@
+@model TicketApp.Pages.Halls.HallInput
+@{ ViewData.TemplateInfo.HtmlFieldPrefix = "Input"; }
+<div asp-validation-summary="All" class="error"></div>
+<label asp-for="Name"></label>
+<input asp-for="Name" required />
+<label asp-for="Type"></label>
+<select asp-for="Type">
+    <option>Concert</option>
+    <option>Theater</option>
+    <option>Multipurpose</option>
+</select>
+<label asp-for="Floor"></label>
+<input asp-for="Floor" type="number" required />
