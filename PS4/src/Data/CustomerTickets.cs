@@ -5,7 +5,8 @@ public record CustomerTicket(
     string EventName, DateTime Starts, string Venue, string Hall, string Seat,
     decimal Price, string? Code, string Status)
 {
-    public bool CanPay => ReservationStatus == "Pending";
+    public bool IsPending => ReservationStatus == "Pending";
+    public bool CanPay => IsPending && Expires > DateTime.Now;
     public bool CanRefund => Status == "Issued" && Starts > DateTime.Now;
 }
 
@@ -20,5 +21,5 @@ public static class CustomerTickets
                 r.Get<string>("EventName")!, r.Get<DateTime>("StartDateTime"),
                 r.Get<string>("VenueName")!, r.Get<string>("HallName")!, r.Get<string>("SeatLabel")!,
                 r.Get<decimal>("TicketPrice"), r.Get<string>("TicketCode"), r.Get<string>("TicketStatus")!),
-            ("@CustomerID", customerId));
+            Db.Int("@CustomerID", customerId));
 }

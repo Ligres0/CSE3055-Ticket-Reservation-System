@@ -33,6 +33,10 @@
         <p class="note">This is a course project. No card details are asked and no money is taken.</p>
     </form>
 }
+else if (first.IsPending)
+{
+    <p class="empty">The time to pay ended at @first.Expires.ToString("HH:mm"). The seats are being released, so please choose your seats again.</p>
+}
 else
 {
     <p>Status: @first.ReservationStatus. This reservation cannot be paid.</p>

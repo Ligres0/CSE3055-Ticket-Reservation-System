@@ -10,7 +10,9 @@ public class AuditModel(Db db) : PageModel
     [BindProperty(SupportsGet = true)] public string? Table { get; set; }
     [BindProperty(SupportsGet = true)] public string? Operation { get; set; }
     [BindProperty(SupportsGet = true), DataType(DataType.Date)] public DateTime? From { get; set; }
-    [BindProperty(SupportsGet = true), DataType(DataType.Date)] public DateTime? To { get; set; }
+    [BindProperty(SupportsGet = true), DataType(DataType.Date)]
+    [Range(typeof(DateTime), "2000-01-01", "2100-01-01", ErrorMessage = "Choose a date before 2100.")]
+    public DateTime? To { get; set; }
 
     public record Row(DateTime ChangedAt, string TableName, string RecordKey, string Operation,
                       string ChangedBy, string? OldValues, string? NewValues);
@@ -36,9 +38,9 @@ public class AuditModel(Db db) : PageModel
                 r.Get<DateTime>("ChangedAt"), r.Get<string>("TableName")!, r.Get<string>("RecordKey")!,
                 r.Get<string>("OperationType")!, r.Get<string>("ChangedBy")!,
                 r.Get<string>("OldValues"), r.Get<string>("NewValues")),
-            ("@Table", Table?.Trim()),
-            ("@Operation", Operation),
-            ("@From", From),
-            ("@To", To?.AddDays(1)));
+            Db.Text("@Table", 128, Table?.Trim()),
+            Db.Text("@Operation", 10, Operation),
+            Db.Date("@From", From),
+            Db.Date("@To", To?.AddDays(1)));
     }
 }

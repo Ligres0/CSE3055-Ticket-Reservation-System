@@ -9,6 +9,6 @@
     <label asp-for="Reason">Why do you want a refund?</label>
     <textarea asp-for="Reason" rows="4" maxlength="500"></textarea>
     <button type="submit">Send request</button>
-    <p class="note">An administrator reviews the request. Your ticket stays valid until it is approved.</p>
+    <p class="note">An administrator reviews the request. Your ticket stays valid until it is approved. A ticket can have only one open request.</p>
 </form>
 <p><a asp-page="/Customer/Tickets">Go to my tickets</a></p>

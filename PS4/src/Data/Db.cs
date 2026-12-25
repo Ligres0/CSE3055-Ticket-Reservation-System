@@ -12,12 +12,11 @@ public class Db(IConfiguration configuration)
 
     // Reads a view, a table function or the result set of a procedure.
     public async Task<List<T>> QueryAsync<T>(
-        string sql, Func<SqlDataReader, T> map, params (string Name, object? Value)[] parameters)
+        string sql, Func<SqlDataReader, T> map, params SqlParameter[] parameters)
     {
         await using var connection = new SqlConnection(_connectionString);
         await using var command = new SqlCommand(sql, connection);
-        foreach (var (name, value) in parameters)
-            command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        command.Parameters.AddRange(parameters);
 
         try
         {
@@ -51,6 +50,20 @@ public class Db(IConfiguration configuration)
             throw new RuleException(message);
         }
     }
+
+    // Parameters with the same types as in the database. An empty value is sent as NULL.
+    public static SqlParameter Int(string name, int? value) =>
+        new(name, SqlDbType.Int) { Value = (object?)value ?? DBNull.Value };
+
+    // Size is the length of the NVARCHAR column; -1 means NVARCHAR(MAX).
+    public static SqlParameter Text(string name, int size, string? value) =>
+        new(name, SqlDbType.NVarChar, size) { Value = (object?)value ?? DBNull.Value };
+
+    public static SqlParameter Money(string name, decimal? value) =>
+        new(name, SqlDbType.Decimal) { Precision = 12, Scale = 2, Value = (object?)value ?? DBNull.Value };
+
+    public static SqlParameter Date(string name, DateTime? value) =>
+        new(name, SqlDbType.DateTime2) { Scale = 0, Value = (object?)value ?? DBNull.Value };
 
     public static SqlParameter Output(string name) =>
         new(name, SqlDbType.Int) { Direction = ParameterDirection.Output };
