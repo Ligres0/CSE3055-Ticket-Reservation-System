@@ -1,0 +1,42 @@
+@page
+@model TicketApp.Pages.Customer.TicketsModel
+@{ ViewData["Title"] = "My tickets"; }
+<h1>My tickets</h1>
+@if (Model.Tickets.Count == 0)
+{
+    <p class="empty">You have no tickets yet. <a asp-page="/Customer/Search">Find an event</a></p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Event</th><th>Starts</th><th>Place</th><th>Seat</th><th class="number">Price</th><th>Ticket code</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var ticket in Model.Tickets)
+                {
+                    <tr>
+                        <td>@ticket.EventName</td>
+                        <td class="nowrap">@ticket.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@ticket.Venue, @ticket.Hall</td>
+                        <td class="nowrap">@ticket.Seat</td>
+                        <td class="number">@ticket.Price.ToString("C")</td>
+                        <td class="code">@(ticket.Code ?? "-")</td>
+                        <td>@ticket.Status</td>
+                        <td class="nowrap">
+                            @if (ticket.CanPay)
+                            {
+                                <a asp-page="/Customer/Pay" asp-route-id="@ticket.ReservationId">Pay</a>
+                            }
+                            else if (ticket.CanRefund)
+                            {
+                                <a asp-page="/Customer/Refund" asp-route-id="@ticket.TicketId">Request refund</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

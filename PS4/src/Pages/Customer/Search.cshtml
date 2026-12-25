@@ -1,0 +1,96 @@
+@page
+@model TicketApp.Pages.Customer.SearchModel
+@{ ViewData["Title"] = "Find events"; }
+<h1>Find events</h1>
+<form method="get" class="filters">
+    <div>
+        <label asp-for="Keyword">Event name</label>
+        <input asp-for="Keyword" maxlength="150" />
+    </div>
+    <div>
+        <label asp-for="City">City</label>
+        <select asp-for="City" asp-items="Model.Cities"><option value="">All</option></select>
+    </div>
+    <div>
+        <label asp-for="Type">Type</label>
+        <select asp-for="Type">
+            <option value="">All</option>
+            <option>Concert</option>
+            <option>Theater</option>
+        </select>
+    </div>
+    <div>
+        <label asp-for="Genre">Genre</label>
+        <select asp-for="Genre" asp-items="Model.Genres"><option value="">All</option></select>
+    </div>
+    <div>
+        <label asp-for="From">From</label>
+        <input asp-for="From" />
+    </div>
+    <div>
+        <label asp-for="To">To</label>
+        <input asp-for="To" />
+    </div>
+    <div>
+        <label asp-for="MaxPrice"></label>
+        <input asp-for="MaxPrice" type="number" min="0" step="0.01" />
+    </div>
+    <div>
+        <label asp-for="Sort">Sort by</label>
+        <select asp-for="Sort">
+            <option value="Date-ASC">Date, earliest first</option>
+            <option value="Date-DESC">Date, latest first</option>
+            <option value="Price-ASC">Price, lowest first</option>
+            <option value="Price-DESC">Price, highest first</option>
+            <option value="Name-ASC">Name, A to Z</option>
+            <option value="Name-DESC">Name, Z to A</option>
+        </select>
+    </div>
+    <button type="submit">Search</button>
+    <a href="/Customer/Search">Clear</a>
+</form>
+<div asp-validation-summary="All" class="error"></div>
+@if (Model.Rows.Count > 0)
+{
+    <p class="note">@Model.Total sessions with available seats</p>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Event</th><th>Type</th><th>Starts</th><th>Place</th><th class="number">From</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.EventName</td>
+                        <td>@row.Type, @row.Genre</td>
+                        <td class="nowrap">@row.Starts.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@row.Venue, @row.City</td>
+                        <td class="number">@row.Price.ToString("C")</td>
+                        <td><a class="nowrap" asp-page="/Customer/Seats" asp-route-id="@row.SessionId">Choose seats</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <nav class="pages" aria-label="Pages">
+            @for (var i = 1; i <= Model.PageCount; i++)
+            {
+                if (i == Model.PageNumber)
+                {
+                    <strong aria-current="page">@i</strong>
+                }
+                else
+                {
+                    <a href="@Model.PageUrl(i)">@i</a>
+                }
+            }
+        </nav>
+    }
+}
+else if (ModelState.IsValid)
+{
+    <p class="empty">No sessions match your search. Try fewer filters.</p>
+}

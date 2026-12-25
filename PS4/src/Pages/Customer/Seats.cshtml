@@ -1,0 +1,39 @@
+@page "{id:int}"
+@model TicketApp.Pages.Customer.SeatsModel
+@{ ViewData["Title"] = "Choose seats"; }
+<p><a asp-page="/Customer/Search">Back to search</a></p>
+<h1>@Model.EventName</h1>
+<p>@Model.Starts.ToString("dd.MM.yyyy HH:mm")</p>
+<partial name="_Rejected" model="Model.Error" />
+@if (Model.Seats.Count == 0)
+{
+    <p class="empty">There are no available seats for this session.</p>
+}
+else
+{
+    <form method="post">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th></th><th>Seat</th><th>Row</th><th>Category</th><th>Accessible</th><th class="number">Price now</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var seat in Model.Seats)
+                    {
+                        var box = $"seat-{seat.Id}";
+                        <tr>
+                            <td><input type="checkbox" id="@box" name="Selected" value="@seat.Id" /></td>
+                            <td><label for="@box">@seat.Label</label></td>
+                            <td>@seat.Row</td>
+                            <td>@seat.Tier, @seat.Category</td>
+                            <td>@(seat.Accessible ? "Yes" : "No")</td>
+                            <td class="number">@seat.Price.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p><button type="submit">Reserve selected seats</button></p>
+        <p class="note">Seats are held for up to 15 minutes. You pay in the next step.</p>
+    </form>
+}

@@ -1,0 +1,40 @@
+@page "{id:int}"
+@model TicketApp.Pages.Customer.PayModel
+@{
+    ViewData["Title"] = "Payment";
+    var first = Model.Tickets[0];
+}
+<h1>Reservation @Model.Id</h1>
+<partial name="_Rejected" model="Model.Error" />
+<p>@first.EventName<br />@first.Starts.ToString("dd.MM.yyyy HH:mm"), @first.Venue</p>
+<div class="table-wrap narrow">
+    <table>
+        <thead><tr><th>Seat</th><th class="number">Price</th></tr></thead>
+        <tbody>
+            @foreach (var ticket in Model.Tickets)
+            {
+                <tr><td>@ticket.Seat</td><td class="number">@ticket.Price.ToString("C")</td></tr>
+            }
+            <tr class="total"><td>Total</td><td class="number">@first.Total.ToString("C")</td></tr>
+        </tbody>
+    </table>
+</div>
+@if (first.CanPay)
+{
+    <p>Pay before <strong>@first.Expires.ToString("HH:mm")</strong>. After that, the seats are released.</p>
+    <form method="post" class="narrow">
+        <label asp-for="Method">Payment method</label>
+        <select asp-for="Method">
+            <option value="CreditCard">Credit card</option>
+            <option value="DebitCard">Debit card</option>
+            <option value="BankTransfer">Bank transfer</option>
+        </select>
+        <button type="submit">Pay @first.Total.ToString("C")</button>
+        <p class="note">This is a course project. No card details are asked and no money is taken.</p>
+    </form>
+}
+else
+{
+    <p>Status: @first.ReservationStatus. This reservation cannot be paid.</p>
+}
+<p><a asp-page="/Customer/Tickets">Go to my tickets</a></p>
