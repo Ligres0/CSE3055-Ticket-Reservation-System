@@ -29,6 +29,15 @@ public class SeatsModel(Db db) : PageModel
             return await OnGetAsync();
         }
 
+        // The request must contain only seats that are offered on this session's page.
+        if (!await LoadAsync())
+            return NotFound();
+        if (Selected.Any(id => Seats.All(seat => seat.Id != id)))
+        {
+            Error = "One or more selected seats are not available for this session.";
+            return Page();
+        }
+
         var reservationId = Db.Output("@ReservationID");
         try
         {
