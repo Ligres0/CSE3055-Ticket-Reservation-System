@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Home";
     var (text, target, label) =
-        User.IsInRole("Admin") ? ("Review the refund requests that are waiting for a decision.", "/Admin/Refunds", "Open refund requests")
+        User.IsInRole("Admin") ? ("Review sales, customer referrals and administrative operations.", "/Admin/Dashboard", "Open dashboard")
         : User.IsInRole("Organizer") ? ("Create your events and schedule their sessions.", "/Events/Index", "Open my events")
         : User.IsInRole("VenueManager") ? ("Manage your venues and their halls.", "/Halls/Index", "Open my halls")
         : ("Find a concert or a play and reserve your seats.", "/Customer/Search", "Find events");

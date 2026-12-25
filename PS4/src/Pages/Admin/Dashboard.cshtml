@@ -1,0 +1,142 @@
+@page
+@model TicketApp.Pages.Admin.DashboardModel
+@{ ViewData["Title"] = "Dashboard"; }
+<h1>Dashboard</h1>
+<partial name="_Rejected" model="Model.Error" />
+<nav class="dashboard-links" aria-label="Dashboard sections">
+    <a href="#ranking">Event sales</a>
+    <a href="#cities">City sales</a>
+    <a href="#sessions">Session sales</a>
+    <a href="#referrals">Customer referrals</a>
+</nav>
+
+<section class="dashboard-section" id="ranking">
+    <h2>Event sales ranking</h2>
+    <p class="note">Ranked within each event type; issued and used tickets only.</p>
+    @if (Model.Events.Count == 0)
+    {
+        <p class="empty">No event sales yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Event ID</th><th>Event</th><th>Type</th><th class="number">Rank</th><th class="number">Tickets</th><th class="number">Gross value</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Events)
+                    {
+                        <tr>
+                            <td>@row.EventId</td>
+                            <td>@row.Name</td>
+                            <td>@row.Type</td>
+                            <td class="number">@row.Rank</td>
+                            <td class="number">@row.Sold</td>
+                            <td class="number">@row.Gross.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="dashboard-section" id="cities">
+    <h2>Sales by city and event type</h2>
+    <p class="note">The report includes subtotals and a grand total. Groups with fewer than two tickets are omitted by the view.</p>
+    @if (Model.Cities.Count == 0)
+    {
+        <p class="empty">No city sales match the report.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>City</th><th>Type</th><th class="number">Tickets</th><th class="number">Gross value</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Cities)
+                    {
+                        <tr class="@(row.Type == "All Types" ? "total" : "")">
+                            <td>@row.City</td>
+                            <td>@row.Type</td>
+                            <td class="number">@row.Sold</td>
+                            <td class="number">@row.Gross.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="dashboard-section" id="sessions">
+    <h2>Session sales summary</h2>
+    <p class="note">Counts tickets that have an issue date, including tickets later refunded. Gross sales are not net revenue.</p>
+    @if (Model.Sessions.Count == 0)
+    {
+        <p class="empty">No issued tickets yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Session ID</th><th class="number">Issued tickets</th><th class="number">Gross sales</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Sessions)
+                    {
+                        <tr>
+                            <td>@row.SessionId</td>
+                            <td class="number">@row.Issued</td>
+                            <td class="number">@row.Gross.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="dashboard-section" id="referrals">
+    <h2>Customer referral hierarchy</h2>
+    <p class="note">Level 0 is a root customer. The path shows the sequence of customer IDs from the root.</p>
+    @if (Model.Referrals.Count == 0)
+    {
+        <p class="empty">No customers in the hierarchy.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Customer ID</th><th>Customer</th><th>Referrer ID</th><th>Root ID</th><th class="number">Level</th><th>Referral path</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Referrals)
+                    {
+                        <tr>
+                            <td>@row.CustomerId</td>
+                            <td>@row.Name</td>
+                            <td>@(row.ReferrerId?.ToString() ?? "-")</td>
+                            <td>@row.RootId</td>
+                            <td class="number">@row.Level</td>
+                            <td class="code">@row.Path</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="dashboard-section">
+    <h2>Reservation maintenance</h2>
+    <p class="note">Expired reservations are processed automatically every minute. You can also run the same cleanup manually.</p>
+    <form method="post" asp-page-handler="Expire">
+        <button type="submit">Process expired reservations</button>
+    </form>
+</section>

@@ -1,0 +1,23 @@
+@page
+@model TicketApp.Pages.Admin.CommissionsModel
+@{ ViewData["Title"] = "Commission settlement"; }
+<h1>Commission settlement</h1>
+<partial name="_Rejected" model="Model.Error" />
+@if (Model.Organizers.Count == 0)
+{
+    <p class="empty">No organizers with events.</p>
+}
+else
+{
+    <form method="post" class="narrow">
+        <div asp-validation-summary="All" class="error"></div>
+        <label asp-for="OrganizerId"></label>
+        <select asp-for="OrganizerId" asp-items="Model.Organizers" required>
+            <option value="">Choose an organizer</option>
+        </select>
+        <label asp-for="CommissionRate"></label>
+        <input asp-for="CommissionRate" type="text" inputmode="decimal" placeholder="9,25" />
+        <p class="note">Leave the rate blank to keep the existing rates. Only eligible pending commissions from completed, paid sessions are settled. The database also checks refund status.</p>
+        <button type="submit">Settle eligible commissions</button>
+    </form>
+}

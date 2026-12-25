@@ -1,0 +1,39 @@
+@page
+@model TicketApp.Pages.Admin.OrganizersModel
+@{ ViewData["Title"] = "Organizer verification"; }
+<h1>Organizer verification</h1>
+<partial name="_Rejected" model="Model.Error" />
+@if (Model.Rows.Count == 0)
+{
+    <p class="empty">No organizers are waiting for verification.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Organization</th><th>Tax number</th><th>City</th><th>Contact</th><th>Registered</th><th>Decision</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Id</td>
+                        <td>@row.Organization</td>
+                        <td>@row.TaxNumber</td>
+                        <td>@row.City</td>
+                        <td>@row.Name<br />@row.Email</td>
+                        <td class="nowrap">@row.Registered.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <form method="post" class="actions">
+                                <input type="hidden" name="organizerId" value="@row.Id" />
+                                <button type="submit" name="decision" value="Verified">Verify</button>
+                                <button type="submit" name="decision" value="Rejected" class="secondary">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -5,7 +5,11 @@
 <form method="get" class="filters">
     <div>
         <label asp-for="Table">Table</label>
-        <input asp-for="Table" placeholder="PAYMENT" />
+        <input asp-for="Table" placeholder="PAYMENT" maxlength="128" />
+    </div>
+    <div>
+        <label asp-for="RecordKey"></label>
+        <input asp-for="RecordKey" placeholder="Payment ID" maxlength="200" />
     </div>
     <div>
         <label asp-for="Operation">Operation</label>
@@ -25,19 +29,20 @@
         <input asp-for="To" />
     </div>
     <button type="submit">Filter</button>
-    <a asp-page="/Admin/Audit" asp-all-route-data="@(new Dictionary<string, string>())">Clear</a>
+    <a asp-page="/Admin/Audit">Clear</a>
 </form>
 <div asp-validation-summary="All" class="error"></div>
-@if (Model.Rows.Count == 0)
+<p class="note">Changed by is the SQL database principal, not the signed-in web user.</p>
+@if (Model.Rows.Count == 0 && ViewData.ModelState.IsValid)
 {
     <p class="empty">No changes match these filters.</p>
 }
-else
+else if (Model.Rows.Count > 0)
 {
     <div class="table-wrap">
         <table>
             <thead>
-                <tr><th>Time</th><th>Table</th><th>Record</th><th>Operation</th><th>Changed by</th><th>Old values</th><th>New values</th></tr>
+                <tr><th>Time</th><th>Table</th><th>Record</th><th>Operation</th><th>Changed by (SQL)</th><th>Old values</th><th>New values</th></tr>
             </thead>
             <tbody>
                 @foreach (var row in Model.Rows)

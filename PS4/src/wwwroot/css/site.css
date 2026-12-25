@@ -119,3 +119,9 @@ button.secondary:hover { background: var(--page); }
 .pages { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; }
 .pages a, .pages strong { min-width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 4px; background: #fff; line-height: 38px; text-align: center; text-decoration: none; }
 .pages strong { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+.dashboard-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 24px; }
+.dashboard-section { margin: 0 0 32px; }
+.dashboard-section h2 { font-size: 21px; margin: 0 0 8px; }
+.dashboard-section .table-wrap { max-height: 440px; overflow: auto; }
+.dashboard-section th { position: sticky; top: 0; background: #fff; }
