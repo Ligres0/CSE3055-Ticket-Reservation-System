@@ -10,6 +10,7 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true);
 
 builder.Services.AddSingleton<Db>();
 builder.Services.AddHostedService<ReservationCleaner>();
+builder.Services.AddScoped<SessionCheck>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -17,6 +18,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.LoginPath = "/Login";
         options.AccessDeniedPath = "/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(2);
+        options.EventsType = typeof(SessionCheck);
     });
 
 // Every page needs a login unless it is marked with [AllowAnonymous].
