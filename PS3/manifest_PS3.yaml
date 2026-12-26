@@ -1,0 +1,7 @@
+ai_used: true
+ai_use:
+  - tool: "ChatGPT"
+    where: "PS3_eer_final.mmd, PS3_rdb.mmd, PS3/sql/"
+    purpose: "Assistance with database design, normalization, relational schema development, SQL code generation, sample data generation, stored procedures, functions, views, triggers, debugging and test preparation."
+    member: "150123071"
+    how_checked: "Reviewed the database design against the project requirements, executed SQL scripts in SSMS and checked query results and business rules."
