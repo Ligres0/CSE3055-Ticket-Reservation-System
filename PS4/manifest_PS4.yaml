@@ -79,10 +79,15 @@ ai_use:
     member: "150123071"
     how_checked: "Compared with the student-kit template and repository evidence; the group confirmed the work split and accepted the final declaration."
   - tool: "Claude"
-    where: "PS4 report"
+    where: "PS4_report.pdf, PS4_report.docx"
     purpose: "Assistance with preparing and writing the PS4 report."
     member: "150124851"
-    how_checked: "The group confirmed this AI-use disclosure. Manual application tests and SQL Server query results provide the underlying evidence for the report."
+    how_checked: "The group confirmed this AI-use disclosure. The PDF was reviewed against the project requirements, application source, recorded SQL tests, screenshots and manifest; SQL results captured with sqlcmd are identified as such."
+  - tool: "ChatGPT"
+    where: "PS4_report.pdf, manifest_PS4.yaml"
+    purpose: "Review the PS4 report, reconcile the confirmed work distribution, refine technical descriptions, document test-evidence scope and add existing manual screenshots."
+    member: "150123071"
+    how_checked: "Compared the report with the student-kit requirements, PS4 source, recorded integration results and manifest; verified the revised PDF layout and YAML. No new SQL or browser test was run during this review."
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission
