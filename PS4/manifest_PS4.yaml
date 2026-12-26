@@ -28,11 +28,11 @@ work_split:
 # Copilot, ...). Declared use is not penalized; undeclared use is treated as cheating.
 ai_used: true                  # false if no AI tool was used (then leave ai_use empty: [])
 ai_use:
-  - tool: ""                   # e.g. "ChatGPT (GPT-5)", "GitHub Copilot"
-    where: ""                  # report section, file name or object IDs, e.g. "report section 6", "P4, V7", "03_data.sql"
-    purpose: ""                # e.g. "generate realistic sample names and addresses", "first draft of trigger T2"
-    member: ""                 # student ID of the member who used it
-    how_checked: ""            # how the group checked / changed the result
+  - tool: "ChatGPT"
+    where: "PS4/src/, PS4/tests/, PS4_report.docx"
+    purpose: "Assistance with application development, C# and ASP.NET Core code generation, user interface implementation, SQL Server integration, authentication, authorization, debugging, automated test generation and organization of manual test screenshots."
+    member: "150123071"
+    how_checked: "Built and ran the application in Visual Studio, performed manual tests using different user roles, and verified application results against SQL Server queries in SSMS."
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission
