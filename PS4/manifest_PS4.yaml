@@ -2,26 +2,67 @@
 step: PS4
 group_no: "G32"
 grrep_student_id: "150123003"
-stack: {language: "", framework: "", db_driver: "", versions: ""}
-run_steps: ["", ""]                 # same commands as src/README.md
+stack: {language: "C#", framework: "ASP.NET Core Razor Pages", db_driver: "Microsoft.Data.SqlClient", versions: ".NET 10, Microsoft.Data.SqlClient 7.1.2"}
+run_steps: ["dotnet run"] # from PS4/src; see README.md for connection settings
 password_hashing: "PBKDF2-SHA256, 600000 iterations, 16-byte random salt"                # e.g. bcrypt, PBKDF2
 demo_accounts:                      # >= 4 roles
   - {role: "Admin", username: "admin.001@example.com", password: "Gitar-Salon-4720"}
   - {role: "Organizer", username: "organizer.106@example.com", password: "Salon-Gitar-8733"}
   - {role: "VenueManager", username: "venuemanager.051@example.com", password: "Tiyatro-Gitar-5851"}
   - {role: "Customer", username: "customer.151@example.com", password: "Tiyatro-Perde-8740"}
-screens:                            # screen -> database objects it calls (IDs from manifest_PS3.yaml)
-  - {screen: "Login", roles: [all], calls: ["P?"]}
-  - {screen: "Dashboard", roles: [""], calls: [V1, V3, V7, V8]}
-  - {screen: "Search", roles: [""], calls: [P7]}
-  - {screen: "Audit log", roles: [admin], calls: [""]}
-crud_modules:                       # >= 4
-  - {module: "", insert: "P?", update: "P?", delete: "P?", list: "V? or F?"}
-workflows:                          # >= 3 transactional
-  - {name: "", procedures: ["P?"]}
-error_handling_example: {screen: "", rejected_by: "T2 / CK_... / P?"}
+screens:
+  - {screen: "Login", roles: ["all"], calls: ["P13"]}
+  - {screen: "Register", roles: ["public"], calls: ["P1"]}
+  - {screen: "Dashboard", roles: ["Admin"], calls: ["V1","V3","V4","V7","P7"]}
+  - {screen: "Audit log", roles: ["Admin"], calls: ["V13"]}
+  - {screen: "Organizer verification", roles: ["Admin"], calls: ["V16","P2"]}
+  - {screen: "Commission settlement", roles: ["Admin"], calls: ["V9","P11"]}
+  - {screen: "Refund processing", roles: ["Admin"], calls: ["V15","P9"]}
+  - {screen: "Event list", roles: ["Admin","Organizer"], calls: ["V9"]}
+  - {screen: "Create event", roles: ["Organizer"], calls: ["P3","V17"]}
+  - {screen: "Edit event", roles: ["Admin","Organizer"], calls: ["P14","V9","V17"]}
+  - {screen: "Delete event", roles: ["Admin","Organizer"], calls: ["P15","V9"]}
+  - {screen: "Add session", roles: ["Organizer"], calls: ["P4","V9","V10","V11","V12"]}
+  - {screen: "Create package", roles: ["Organizer"], calls: ["P10","P12","V9"]}
+  - {screen: "My revenue", roles: ["Organizer"], calls: ["F3"]}
+  - {screen: "Venue list", roles: ["Admin","VenueManager"], calls: ["V10"]}
+  - {screen: "Create venue", roles: ["Admin"], calls: ["V10","P16"]}
+  - {screen: "Edit venue", roles: ["Admin","VenueManager"], calls: ["V10","P17"]}
+  - {screen: "Delete venue", roles: ["Admin"], calls: ["V10","P18"]}
+  - {screen: "Hall list", roles: ["Admin","VenueManager"], calls: ["V10","V11"]}
+  - {screen: "Create hall", roles: ["Admin","VenueManager"], calls: ["V10","P19"]}
+  - {screen: "Edit hall", roles: ["Admin","VenueManager"], calls: ["V11","P20"]}
+  - {screen: "Delete hall", roles: ["Admin","VenueManager"], calls: ["V11","P21"]}
+  - {screen: "Seat category list", roles: ["Admin"], calls: ["V12"]}
+  - {screen: "Create seat category", roles: ["Admin"], calls: ["P22"]}
+  - {screen: "Edit seat category", roles: ["Admin"], calls: ["V12","P23"]}
+  - {screen: "Delete seat category", roles: ["Admin"], calls: ["V12","P24"]}
+  - {screen: "Search", roles: ["Customer"], calls: ["P12","V10","V17"]}
+  - {screen: "Choose seats", roles: ["Customer"], calls: ["P5","P12","F2","V8"]}
+  - {screen: "Book package", roles: ["Customer"], calls: ["P12","F2","P5"]}
+  - {screen: "Payment", roles: ["Customer"], calls: ["F4","P6"]}
+  - {screen: "My tickets", roles: ["Customer"], calls: ["F4"]}
+  - {screen: "Request refund", roles: ["Customer"], calls: ["F4","P8"]}
+crud_modules:
+  - {module: "Events", insert: "P3", update: "P14", delete: "P15", list: "V9"}
+  - {module: "Venues", insert: "P16", update: "P17", delete: "P18", list: "V10"}
+  - {module: "Halls", insert: "P19", update: "P20", delete: "P21", list: "V11"}
+  - {module: "Seat Categories", insert: "P22", update: "P23", delete: "P24", list: "V12"}
+workflows:
+  - {name: "Event and session creation", procedures: ["P3","P4"]}
+  - {name: "Ticket reservation and payment", procedures: ["P5","P6"]}
+  - {name: "Refund request and processing", procedures: ["P8","P9"]}
+  - {name: "Ticket package purchase", procedures: ["P10","P5","P6"]}
+  - {name: "Reservation expiration", procedures: ["P7"]}
+  - {name: "Commission settlement", procedures: ["P11"]}
+error_handling_example: {screen: "Create event session", rejected_by: "P4 / T2 - hall time overlap"}
+
+# Repository-evidenced contributions; confirmation by all group members is pending.
+# Batuhan: proposed final review and validation responsibility, not yet verified as completed.
 work_split:
-  "<student_id>": [""]
+  "150123003": []
+  "150124851": ["Initial Razor Pages application and database access", "Login and password hashing", "Customer, organizer and admin pages", "Event, venue, hall and seat category CRUD", "Role policies and session validation"]
+  "150123071": ["Admin dashboard, organizer verification and commission settlement", "Organizer revenue and ticket packages", "Customer registration", "Integration and concurrency tests, workflow fixes", "Manual tests and screenshot collection"]
 
 # ---------------------------------------------------------------------------------------------------------------
 # AI use declaration (replaces we_swear.txt). Declare EVERY use of a generative AI tool (ChatGPT, Claude, Gemini,
@@ -33,6 +74,11 @@ ai_use:
     purpose: "Assistance with application development, C# and ASP.NET Core code generation, user interface implementation, SQL Server integration, authentication, authorization, debugging, automated test generation and organization of manual test screenshots."
     member: "150123071"
     how_checked: "Built and ran the application in Visual Studio, performed manual tests using different user roles, and verified application results against SQL Server queries in SSMS."
+  - tool: "ChatGPT"
+    where: "manifest_PS4.yaml"
+    purpose: "Populate manifest draft from existing code, SQL execution log, and GitHub contributor history; validate object mappings."
+    member: "150123071"
+    how_checked: "Compared with the student-kit template and repository evidence; group confirmation of authorship and final declaration is pending."
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission

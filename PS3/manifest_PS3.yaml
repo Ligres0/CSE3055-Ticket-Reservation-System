@@ -1,3 +1,138 @@
+# CSE3055 Term Project - Step #3 manifest. Keep the student-kit keys and structure unchanged.
+step: PS3
+group_no: "G32"
+grrep_student_id: "150123003"
+database_name: CSE3055_150123003
+sql_server_version: "SQL Server 2022 (16.0.4315.2)"
+members:
+  - {student_id: "150123003", name: "Batuhan Barutçu", email: "batuhanbarutcu40@gmail.com"}
+  - {student_id: "150124851", name: "Ahmet Büyükşişli", email: "ahmetbuyukssli@gmail.com"}
+  - {student_id: "150123071", name: "Deniz Uzuner", email: "duzuner@marun.edu.tr"}
+
+# Row counts from results/run_all_output.txt after the clean run and tests (2817 total).
+tables:
+  - {name: "ADMIN", type: "master", rows: 50}
+  - {name: "APP_USER", type: "master", rows: 201}
+  - {name: "AuditLog", type: "log", rows: 3}
+  - {name: "COMMISSION", type: "transactional", rows: 222}
+  - {name: "CUSTOMER", type: "master", rows: 51}
+  - {name: "EVENT", type: "master", rows: 51}
+  - {name: "EVENT_GENRE", type: "lookup", rows: 16}
+  - {name: "EVENT_SESSION", type: "master", rows: 52}
+  - {name: "HALL", type: "master", rows: 50}
+  - {name: "ORGANIZER", type: "master", rows: 50}
+  - {name: "PACKAGE_EVENT", type: "transactional", rows: 102}
+  - {name: "PAYMENT", type: "transactional", rows: 211}
+  - {name: "PRICING_RULE", type: "master", rows: 50}
+  - {name: "REFUND", type: "transactional", rows: 13}
+  - {name: "RESERVATION", type: "transactional", rows: 222}
+  - {name: "SEAT", type: "master", rows: 500}
+  - {name: "SEAT_CATEGORY", type: "lookup", rows: 16}
+  - {name: "SESSION_CATEGORY", type: "transactional", rows: 106}
+  - {name: "SESSION_SEAT", type: "transactional", rows: 265}
+  - {name: "TICKET", type: "transactional", rows: 234}
+  - {name: "TICKET_PACKAGE", type: "master", rows: 51}
+  - {name: "USER_PHONE", type: "master", rows: 201}
+  - {name: "VENUE", type: "master", rows: 50}
+  - {name: "VENUE_MANAGER", type: "master", rows: 50}
+composite_pk_tables: ["USER_PHONE", "SEAT", "SESSION_CATEGORY"]
+identity_columns: ["APP_USER.UserID","VENUE.VenueID","HALL.HallID","SEAT_CATEGORY.CategoryID","SEAT.SeatID","EVENT_GENRE.GenreID","EVENT.EventID","EVENT_SESSION.SessionID","SESSION_SEAT.SessionSeatID","RESERVATION.ReservationID","TICKET_PACKAGE.PackageID","PACKAGE_EVENT.PackageEventID","TICKET.TicketID","PAYMENT.PaymentID","REFUND.RefundID","PRICING_RULE.RuleID","COMMISSION.CommissionID","AuditLog.AuditID"]
+unique_constraints: ["UQ_APP_USER_Email","UQ_ADMIN_EmployeeNumber","UQ_ORGANIZER_TaxNumber","UQ_VENUE_MANAGER_EmployeeNumber","UQ_SEAT_CATEGORY_CategoryTier_CategoryName","UQ_SEAT_SeatID","UQ_EVENT_GENRE_EventType_GenreName","UQ_SESSION_SEAT_SessionID_SeatID","UQ_PACKAGE_EVENT_PackageID_SessionID","UQ_PAYMENT_ReservationID","UQ_PAYMENT_TransactionReference","UQ_COMMISSION_TicketID"]
+fk_actions: {cascade: "FK_USER_PHONE_APP_USER_UserID", set_null_or_default: "FK_ORGANIZER_ADMIN_VerifiedByAdminID"}
+check_constraints: ["CK_APP_USER_AccountStatus","CK_APP_USER_UserRole","CK_CUSTOMER_PreferredEventType","CK_CUSTOMER_NoSelfReferral*","CK_ADMIN_AccessLevel","CK_ORGANIZER_TaxNumber","CK_ORGANIZER_VerificationStatus","CK_VENUE_MANAGER_EmploymentStatus","CK_VENUE_VenueStatus","CK_HALL_HallType","CK_HALL_HallStatus","CK_SEAT_CATEGORY_CategoryTier","CK_SEAT_CATEGORY_PriceMultiplier","CK_SEAT_SeatStatus","CK_SEAT_SeatNo","CK_EVENT_GENRE_EventType","CK_EVENT_EventStatus","CK_EVENT_Duration","CK_EVENT_BasePrice","CK_EVENT_SESSION_SessionStatus","CK_EVENT_SESSION_SessionPeriod*","CK_EVENT_SESSION_SalesPeriod*","CK_SESSION_CATEGORY_CategorySalesLimit","CK_SESSION_SEAT_AvailabilityStatus","CK_RESERVATION_ReservationStatus","CK_RESERVATION_Expiration*","CK_RESERVATION_TotalAmount","CK_TICKET_PACKAGE_PackageStatus","CK_TICKET_PACKAGE_DiscountRate","CK_TICKET_PACKAGE_SalesPeriod*","CK_PACKAGE_EVENT_DisplayOrder","CK_TICKET_TicketStatus","CK_TICKET_TicketPrice","CK_TICKET_Issuance*","CK_PAYMENT_PaymentMethod","CK_PAYMENT_PaymentStatus","CK_PAYMENT_PaymentAmount","CK_REFUND_RefundStatus","CK_REFUND_RefundAmount","CK_REFUND_RefundDate*","CK_PRICING_RULE_RuleType","CK_PRICING_RULE_RuleStatus","CK_PRICING_RULE_ThresholdValue*","CK_PRICING_RULE_PriceMultiplier","CK_PRICING_RULE_RulePeriod*","CK_PRICING_RULE_Priority","CK_COMMISSION_CommissionStatus","CK_COMMISSION_CommissionRate","CK_AuditLog_OperationType"]
+default_constraints: ["DF_APP_USER_RegistrationDate","DF_SEAT_IsAccessible","DF_SESSION_SEAT_LastUpdatedDateTime","DF_RESERVATION_TotalAmount","DF_AuditLog_ChangedAt"]
+computed_columns: ["SEAT_CATEGORY.CategoryDisplayName (PERSISTED)", "SEAT.SeatLabel (PERSISTED)"]
+
+# Authorship lists first identifiable GitHub implementation contributor, not sole authorship.
+# Group must review attribution and all AI declarations before submission.
+# Batuhan's proposed review/validation responsibility (not authorship):
+#   Deniz's objects: V1, V3, P4, P5; Ahmet's objects: T1, T2, P16, P19.
+# W1 remains unverified for Batuhan until genuine authorship is documented.
+views:
+  - {id: "V1", name: "vw_EventSalesRanking", kind: "window", author: "150123071"}
+  - {id: "V2", name: "vw_OrganizerSalesTimeline", kind: "window", author: "150123071"}
+  - {id: "V3", name: "vw_CityEventSales", kind: "rollup", author: "150123071"}
+  - {id: "V4", name: "vw_SessionSalesSummary", kind: "indexed", author: "150123071"}
+  - {id: "V5", name: "vw_CompletePackageCustomers", kind: "division", author: "150123071"}
+  - {id: "V6", name: "vw_CustomerSupport", kind: "security", role: "role_admin", author: "150123071"}
+  - {id: "V7", name: "vw_CustomerReferralHierarchy", kind: "recursive", author: "150123071"}
+  - {id: "V8", name: "vw_SessionSeatAvailability", kind: "crosstab", author: "150123071"}
+  - {id: "V9", name: "vw_EventList", kind: "list", author: "150124851"}
+  - {id: "V10", name: "vw_VenueList", kind: "list", author: "150124851"}
+  - {id: "V11", name: "vw_HallList", kind: "list", author: "150124851"}
+  - {id: "V12", name: "vw_SeatCategoryList", kind: "list", author: "150124851"}
+  - {id: "V13", name: "vw_AuditLog", kind: "list", author: "150124851"}
+  - {id: "V14", name: "vw_CustomerTickets", kind: "list", author: "150124851"}
+  - {id: "V15", name: "vw_PendingRefunds", kind: "list", author: "150124851"}
+  - {id: "V16", name: "vw_PendingOrganizers", kind: "list", author: "150124851"}
+  - {id: "V17", name: "vw_GenreList", kind: "list", author: "150124851"}
+
+triggers:
+  - {id: "T1", name: "trg_Payment_Audit", table: "PAYMENT", timing: "AFTER", events: ["UPDATE","DELETE"], kind: "audit", author: "150124851"}
+  - {id: "T2", name: "trg_EventSession_NoOverlap", table: "EVENT_SESSION", timing: "AFTER", events: ["INSERT","UPDATE"], kind: "business_rule", rule: "BR-13", author: "150124851"}
+  - {id: "T3", name: "trg_SessionSeat_SameHall", table: "SESSION_SEAT", timing: "AFTER", events: ["INSERT","UPDATE"], kind: "business_rule", rule: "BR-22", author: "150124851"}
+  - {id: "T4", name: "trg_Ticket_ReservationTotal", table: "TICKET", timing: "AFTER", events: ["INSERT","UPDATE","DELETE"], kind: "derived", maintains: "RESERVATION.TotalAmount", author: "150124851"}
+  - {id: "T5", name: "trg_EventSession_SoftDelete", table_or_view: "EVENT_SESSION", timing: "INSTEAD OF", events: ["DELETE"], kind: "instead_of", author: "150124851"}
+
+procedures:
+  - {id: "P1", name: "sp_RegisterCustomer", kind: "workflow", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P2", name: "sp_VerifyOrganizer", kind: "workflow", transactional: true, isolation: null, output_params: false, author: "150123071"}
+  - {id: "P3", name: "sp_CreateEvent", kind: "workflow", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P4", name: "sp_CreateEventSession", kind: "workflow", transactional: true, isolation: "SERIALIZABLE", output_params: true, author: "150123071"}
+  - {id: "P5", name: "sp_CreateReservation", kind: "workflow", transactional: true, isolation: "SERIALIZABLE", output_params: true, author: "150123071"}
+  - {id: "P6", name: "sp_CompletePayment", kind: "workflow", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P7", name: "sp_ExpireReservations", kind: "batch", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P8", name: "sp_RequestRefund", kind: "workflow", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P9", name: "sp_ProcessRefund", kind: "workflow", transactional: true, isolation: null, output_params: false, author: "150123071"}
+  - {id: "P10", name: "sp_CreateTicketPackage", kind: "workflow", transactional: true, isolation: "REPEATABLE READ", output_params: true, author: "150123071"}
+  - {id: "P11", name: "sp_SettleCommissions", kind: "batch", transactional: true, isolation: null, output_params: true, author: "150123071"}
+  - {id: "P12", name: "sp_SearchEventSessions", kind: "search", transactional: false, isolation: null, output_params: false, author: "150123071"}
+  - {id: "P13", name: "sp_GetLoginUser", kind: "search", transactional: false, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P14", name: "sp_UpdateEvent", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P15", name: "sp_DeleteEvent", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P16", name: "sp_CreateVenue", kind: "crud", transactional: true, isolation: null, output_params: true, author: "150124851"}
+  - {id: "P17", name: "sp_UpdateVenue", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P18", name: "sp_DeleteVenue", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P19", name: "sp_CreateHall", kind: "crud", transactional: true, isolation: null, output_params: true, author: "150124851"}
+  - {id: "P20", name: "sp_UpdateHall", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P21", name: "sp_DeleteHall", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P22", name: "sp_CreateSeatCategory", kind: "crud", transactional: true, isolation: null, output_params: true, author: "150124851"}
+  - {id: "P23", name: "sp_UpdateSeatCategory", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+  - {id: "P24", name: "sp_DeleteSeatCategory", kind: "crud", transactional: true, isolation: null, output_params: false, author: "150124851"}
+
+functions:
+  - {id: "F1", name: "fn_CalculateTicketPrice", kind: "scalar", used_in: "F2, P5, P12, F1 test", author: "150123071"}
+  - {id: "F2", name: "fn_AvailableSessionSeats", kind: "inline_tvf", used_in: "P12, F2 test, PS4 seat selection", author: "150123071"}
+  - {id: "F3", name: "fn_OrganizerRevenue", kind: "multi_statement_tvf", used_in: "F3 test, PS4 organizer revenue", author: "150123071"}
+  - {id: "F4", name: "fn_CustomerTickets", kind: "inline_tvf", used_in: "F4 and R1 tests, PS4 customer ticket screens", author: "150124851"}
+
+indexes:
+  - {id: "I1", name: "IX_EVENT_SESSION_HallID_StartDateTime", table: "EVENT_SESSION", kind: ["composite","covering","foreign_key"]}
+  - {id: "I2", name: "IX_RESERVATION_CustomerID", table: "RESERVATION", kind: ["covering","foreign_key"]}
+  - {id: "I3", name: "IX_RESERVATION_Pending_Expiration", table: "RESERVATION", kind: ["filtered"]}
+  - {id: "I4", name: "IX_TICKET_ReservationID", table: "TICKET", kind: ["covering","foreign_key"]}
+  - {id: "I5", name: "IX_EVENT_OrganizerID", table: "EVENT", kind: ["covering","foreign_key"]}
+benchmark_queries: ["I2", "I3", "I4"]
+roles:
+  - {name: "role_admin", test_user: "demo_admin", allowed_example: "SELECT dbo.vw_CustomerSupport", denied_example: "SELECT dbo.APP_USER.PasswordHash"}
+  - {name: "role_organizer", test_user: "demo_organizer", allowed_example: "SELECT dbo.vw_EventList", denied_example: "SELECT dbo.vw_EventSalesRanking (revoked)"}
+  - {name: "role_venue_manager", test_user: "demo_venue_manager", allowed_example: "SELECT dbo.vw_HallList", denied_example: "EXEC dbo.sp_DeleteSeatCategory"}
+  - {name: "role_customer", test_user: "demo_customer", allowed_example: "EXEC dbo.sp_SearchEventSessions", denied_example: "EXEC dbo.sp_VerifyOrganizer"}
+
+constraint_tests:
+  - {id: "C1", rule: "BR-14", enforced_by: "UX_TICKET_ActiveSessionSeat"}
+  - {id: "C2", rule: "BR-12", enforced_by: "CK_EVENT_SESSION_SessionPeriod"}
+  - {id: "C3", rule: "BR-19", enforced_by: "CK_CUSTOMER_NoSelfReferral"}
+  - {id: "C4", rule: "BR-15", enforced_by: "P6"}
+  - {id: "C5", rule: "BR-26", enforced_by: "P5"}
+  - {id: "C6", rule: "BR-23", enforced_by: "P8"}
+
+work_split:
+  "150123003": []
+  "150123071": ["V1","V2","V3","V4","V5","V6","V7","V8","P1","P2","P3","P4","P5","P6","P7","P8","P9","P10","P11","P12","F1","F2","F3"]
+  "150124851": ["V9","V10","V11","V12","V13","V14","V15","V16","V17","T1","T2","T3","T4","T5","P13","P14","P15","P16","P17","P18","P19","P20","P21","P22","P23","P24","F4"]
+
+# AI use declaration: preserve existing declaration and add manifest drafting use.
 ai_used: true
 ai_use:
   - tool: "ChatGPT"
@@ -5,3 +140,14 @@ ai_use:
     purpose: "Assistance with database design, normalization, relational schema development, SQL code generation, sample data generation, stored procedures, functions, views, triggers, debugging and test preparation."
     member: "150123071"
     how_checked: "Reviewed the database design against the project requirements, executed SQL scripts in SSMS and checked query results and business rules."
+  - tool: "ChatGPT"
+    where: "manifest_PS3.yaml"
+    purpose: "Populate manifest draft from existing code, SQL execution log, and GitHub contributor history; validate object mappings."
+    member: "150123071"
+    how_checked: "Compared with the student-kit template and repository evidence; group confirmation of authorship and final declaration is pending."
+statement: >-
+  We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
+  work, and that every member of the group understands and can explain and modify every part of this submission
+  without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
+  as cheating.
+statement_accepted_by: ["", "", ""]   # student IDs of all three members
