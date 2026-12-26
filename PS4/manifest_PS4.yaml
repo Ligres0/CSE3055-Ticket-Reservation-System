@@ -57,7 +57,7 @@ workflows:
   - {name: "Commission settlement", procedures: ["P11"]}
 error_handling_example: {screen: "Create event session", rejected_by: "P4 / T2 - hall time overlap"}
 
-# Repository-evidenced contributions and confirmed PS3 database-side contributions supporting PS4; group confirmation of the full split is pending.
+# Repository-evidenced contributions and confirmed PS3 database-side contributions supporting PS4; the group confirmed the full split.
 work_split:
   "150123003": ["Database-side support for PS4 admin dashboard (V1, V3) and payment audit (T1)","Database-side support for event session creation and overlap enforcement (P4, T2)","Database-side support for customer reservations (P5)","Database-side support for venue and hall creation (P16, P19)"]
   "150124851": ["Initial Razor Pages application and database access", "Login and password hashing", "Customer, organizer and admin pages", "Event, venue, hall and seat category CRUD", "Role policies and session validation"]
@@ -77,10 +77,15 @@ ai_use:
     where: "manifest_PS4.yaml"
     purpose: "Populate manifest draft from existing code, SQL execution log, and GitHub contributor history; validate object mappings."
     member: "150123071"
-    how_checked: "Compared with the student-kit template and repository evidence; group confirmation of authorship and final declaration is pending."
+    how_checked: "Compared with the student-kit template and repository evidence; the group confirmed the work split and accepted the final declaration."
+  - tool: "Claude"
+    where: "PS4 report"
+    purpose: "Assistance with preparing and writing the PS4 report."
+    member: "150124851"
+    how_checked: "The group confirmed this AI-use disclosure. Manual application tests and SQL Server query results provide the underlying evidence for the report."
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission
   without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
   as cheating.
-statement_accepted_by: ["", "", ""]   # student IDs of all three members
+statement_accepted_by: ["150123003", "150124851", "150123071"]   # student IDs of all three members

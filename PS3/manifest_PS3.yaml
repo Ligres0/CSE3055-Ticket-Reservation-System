@@ -44,9 +44,9 @@ default_constraints: ["DF_APP_USER_RegistrationDate","DF_SEAT_IsAccessible","DF_
 computed_columns: ["SEAT_CATEGORY.CategoryDisplayName (PERSISTED)", "SEAT.SeatLabel (PERSISTED)"]
 
 # Authorship records the designated contributing member for each object, not sole authorship.
-# GitHub history records initial commits by Deniz and Ahmet; Deniz confirmed Batuhan's contribution to V1, V3, P4, P5, T1, T2, P16 and P19.
+# GitHub history records initial commits by Deniz and Ahmet; the group confirmed Batuhan's contribution to V1, V3, P4, P5, T1, T2, P16 and P19.
 # These eight objects are allocated to Batuhan in the work split; other contributions are not excluded.
-# Group must review attribution and all AI declarations before submission.
+# The group reviewed attribution and all AI declarations before submission.
 views:
   - {id: "V1", name: "vw_EventSalesRanking", kind: "window", author: "150123003"}
   - {id: "V2", name: "vw_OrganizerSalesTimeline", kind: "window", author: "150123071"}
@@ -131,7 +131,7 @@ work_split:
   "150123071": ["V2","V4","V5","V6","V7","V8","P1","P2","P3","P6","P7","P8","P9","P10","P11","P12","F1","F2","F3"]
   "150124851": ["V9","V10","V11","V12","V13","V14","V15","V16","V17","T3","T4","T5","P13","P14","P15","P17","P18","P20","P21","P22","P23","P24","F4"]
 
-# AI use declaration: preserve existing declaration and add manifest drafting use.
+# AI use declaration (includes report preparation, review and manifest drafting).
 ai_used: true
 ai_use:
   - tool: "ChatGPT"
@@ -143,10 +143,20 @@ ai_use:
     where: "manifest_PS3.yaml"
     purpose: "Populate manifest draft from existing code, SQL execution log, and GitHub contributor history; validate object mappings."
     member: "150123071"
-    how_checked: "Compared with the student-kit template and repository evidence; group confirmation of authorship and final declaration is pending."
+    how_checked: "Compared with the student-kit template and repository evidence; the group confirmed the work split and accepted the final declaration."
+  - tool: "Claude"
+    where: "PS3_report.pdf"
+    purpose: "Assistance with preparing and writing the PS3 report."
+    member: "150124851"
+    how_checked: "The report was compared with the project requirements, implemented database objects, SQL execution log and manifest; the group confirmed this AI-use disclosure."
+  - tool: "ChatGPT"
+    where: "PS3_report.pdf, manifest_PS3.yaml"
+    purpose: "Review the submitted report against the project requirements, database implementation and manifest; reconcile the work distribution and finalize the AI-use declaration."
+    member: "150123071"
+    how_checked: "Checked the revised PDF and YAML consistency, verified the object assignments and used the group's confirmed declaration."
 statement: >-
   We declare that every use of AI tools in this submission is listed above, that everything not listed is our own
   work, and that every member of the group understands and can explain and modify every part of this submission
   without AI help. We understand that undeclared AI use, or a project essentially produced by an AI tool, is treated
   as cheating.
-statement_accepted_by: ["", "", ""]   # student IDs of all three members
+statement_accepted_by: ["150123003", "150124851", "150123071"]   # student IDs of all three members
